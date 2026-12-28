@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { getPool, isUniqueConstraintError, sql, withTransaction } from '../config/db.js';
-import { invoiceDto, paymentDto } from '../dtos/schemas.js';
+import { invoiceDto, paymentDto, updateInvoiceDto } from '../dtos/schemas.js';
 import { fail, ok } from '../utils/http.js';
 
 export async function createInvoice(req: Request, res: Response) {
@@ -105,6 +105,99 @@ export async function createInvoice(req: Request, res: Response) {
     }
     console.error(e);
     return fail(res, 'Could not create invoice', 500);
+  }
+}
+
+export async function updateInvoice(req: Request, res: Response) {
+  const id = Number(req.params.invoiceId);
+  const parsed = updateInvoiceDto.safeParse(req.body);
+  if (!Number.isInteger(id) || id < 1) return fail(res, 'Invalid invoice');
+  if (!parsed.success) return fail(res, parsed.error.issues[0]?.message ?? 'Invalid invoice');
+
+  const d = parsed.data;
+  const subtotal = d.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  if (d.discount > subtotal) return fail(res, 'Discount cannot exceed subtotal');
+  const total = Number((subtotal - d.discount).toFixed(2));
+
+  try {
+    const outcome = await withTransaction(async (tx) => {
+      const inv = await tx
+        .request()
+        .input('garageId', sql.BigInt, req.user!.garageId)
+        .input('invoiceId', sql.BigInt, id)
+        .query(
+          `SELECT i.invoice_id, COALESCE(SUM(p.amount), 0) AS paid
+           FROM dbo.invoices i WITH (UPDLOCK, HOLDLOCK)
+           LEFT JOIN dbo.payments p ON p.invoice_id = i.invoice_id AND p.garage_id = i.garage_id
+           WHERE i.garage_id = @garageId AND i.invoice_id = @invoiceId
+           GROUP BY i.invoice_id`
+        );
+      if (!inv.recordset.length) {
+        return { error: 'Invoice not found', statusCode: 404 as const };
+      }
+
+      const paid = Number(inv.recordset[0].paid);
+      if (total < paid) {
+        return {
+          error: 'Updated total cannot be less than amount already paid',
+          statusCode: 400 as const,
+        };
+      }
+
+      const updated = await tx
+        .request()
+        .input('garageId', sql.BigInt, req.user!.garageId)
+        .input('invoiceId', sql.BigInt, id)
+        .input('subtotal', sql.Decimal(12, 2), Number(subtotal.toFixed(2)))
+        .input('discount', sql.Decimal(12, 2), Number(d.discount.toFixed(2)))
+        .input('total', sql.Decimal(12, 2), total)
+        .query(
+          `UPDATE dbo.invoices
+           SET subtotal = @subtotal, discount = @discount, total = @total
+           OUTPUT INSERTED.*
+           WHERE garage_id = @garageId AND invoice_id = @invoiceId`
+        );
+
+      await tx
+        .request()
+        .input('garageId', sql.BigInt, req.user!.garageId)
+        .input('invoiceId', sql.BigInt, id)
+        .query('DELETE FROM dbo.invoice_items WHERE garage_id = @garageId AND invoice_id = @invoiceId');
+
+      for (const item of d.items) {
+        await tx
+          .request()
+          .input('garageId', sql.BigInt, req.user!.garageId)
+          .input('invoiceId', sql.BigInt, id)
+          .input('description', sql.NVarChar(200), item.description)
+          .input('quantity', sql.Decimal(10, 2), item.quantity)
+          .input('unitPrice', sql.Decimal(12, 2), item.unitPrice)
+          .input(
+            'lineTotal',
+            sql.Decimal(12, 2),
+            Number((item.quantity * item.unitPrice).toFixed(2))
+          )
+          .query(
+            `INSERT INTO dbo.invoice_items (garage_id, invoice_id, description, quantity, unit_price, line_total)
+             VALUES (@garageId, @invoiceId, @description, @quantity, @unitPrice, @lineTotal)`
+          );
+      }
+
+      return { data: updated.recordset[0] };
+    });
+
+    if ('error' in outcome && outcome.error) {
+      return fail(res, outcome.error, outcome.statusCode);
+    }
+
+    return ok(
+      res,
+      { ...outcome.data, invoice_id: Number(outcome.data.invoice_id) },
+      'Invoice updated'
+    );
+  } catch (e) {
+    console.error(e);
+    return fail(res, 'Could not update invoice', 500);
   }
 }
 

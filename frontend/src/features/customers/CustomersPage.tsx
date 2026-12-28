@@ -3,6 +3,7 @@ import { Search } from '@mui/icons-material';
 import { Button, Paper, Stack } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { AddCustomerCard, CustomerTable } from '../../components/common/CustomerSection';
 import { FormTextField } from '../../components/common/FormFields';
@@ -18,7 +19,10 @@ export default function CustomersPage() {
   const { t } = useLanguage();
   const { user } = useAuth();
   const isOwner = user?.role === 'OWNER';
+  const [searchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState('');
+
+  const isAddView = searchParams.get('tab') === 'add';
 
   const searchForm = useForm<SearchForm>({
     defaultValues: { q: '' },
@@ -27,26 +31,34 @@ export default function CustomersPage() {
   const listQuery = useQuery({
     queryKey: ['customers', 'list'],
     queryFn: customerApi.list,
-    enabled: searchTerm.length < 2,
+    enabled: !isAddView && searchTerm.length < 2,
   });
 
   const searchQuery = useQuery({
     queryKey: ['customers', 'search', searchTerm],
     queryFn: () => customerApi.search(searchTerm),
-    enabled: searchTerm.length >= 2,
+    enabled: !isAddView && searchTerm.length >= 2,
   });
 
   const mechanicsQuery = useQuery({
     queryKey: ['mechanics'],
     queryFn: workshopApi.listMechanics,
-    enabled: isOwner,
+    enabled: isOwner && isAddView,
   });
 
   const activeQuery = searchTerm.length >= 2 ? searchQuery : listQuery;
   const customers = activeQuery.data ?? [];
 
+  if (isAddView) {
+    return (
+      <Page title="addCustomer">
+        <AddCustomerCard isOwner={isOwner} mechanics={mechanicsQuery.data} />
+      </Page>
+    );
+  }
+
   return (
-    <Page title="customers">
+    <Page title="allCustomers">
       <Stack spacing={2.5}>
         <Paper
           component="form"
@@ -70,8 +82,6 @@ export default function CustomersPage() {
             </Button>
           </Stack>
         </Paper>
-
-        <AddCustomerCard isOwner={isOwner} mechanics={mechanicsQuery.data} />
 
         <Feedback
           loading={activeQuery.isFetching}

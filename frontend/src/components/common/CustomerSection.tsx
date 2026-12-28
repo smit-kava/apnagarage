@@ -1,15 +1,21 @@
-import { PersonAddAltOutlined } from '@mui/icons-material';
+import { useEffect, useState } from 'react';
+import {
+  DeleteOutline,
+  EditOutlined,
+  PersonAddAltOutlined,
+  PhoneOutlined,
+} from '@mui/icons-material';
 import {
   Alert,
+  Box,
+  Button,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Paper,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Typography,
 } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -30,6 +36,12 @@ type AddCustomerFormValues = {
   assignedMechanicId: string;
 };
 
+type EditCustomerFormValues = {
+  fullName: string;
+  mobile: string;
+  address: string;
+};
+
 const ADD_CUSTOMER_DEFAULTS: AddCustomerFormValues = {
   fullName: '',
   mobile: '',
@@ -46,64 +58,247 @@ export function CustomerTable({
 }) {
   const { t } = useLanguage();
   const w = useWorkshopText();
+  const queryClient = useQueryClient();
+
+  const [editingCustomer, setEditingCustomer] = useState<CustomerModel | null>(
+    null
+  );
+  const [deletingCustomer, setDeletingCustomer] =
+    useState<CustomerModel | null>(null);
+
+  const editForm = useForm<EditCustomerFormValues>({
+    defaultValues: { fullName: '', mobile: '', address: '' },
+    mode: 'onBlur',
+  });
+
+  useEffect(() => {
+    if (!editingCustomer) return;
+    editForm.reset({
+      fullName: editingCustomer.full_name,
+      mobile: editingCustomer.mobile,
+      address: editingCustomer.address || '',
+    });
+  }, [editingCustomer, editForm]);
+
+  const updateMutation = useMutation({
+    mutationFn: (values: EditCustomerFormValues) =>
+      customerApi.update(
+        editingCustomer!.customer_id,
+        CustomerModel.buildPayload({
+          fullName: values.fullName,
+          mobile: values.mobile,
+          address: values.address,
+        })
+      ),
+    onSuccess: async () => {
+      setEditingCustomer(null);
+      await queryClient.invalidateQueries({ queryKey: ['customers'] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (customerId: number) => customerApi.delete(customerId),
+    onSuccess: async () => {
+      setDeletingCustomer(null);
+      await queryClient.invalidateQueries({ queryKey: ['customers'] });
+    },
+  });
 
   if (customers.length === 0) return null;
 
   return (
-    <Paper sx={{ overflow: 'hidden', border: '1px solid #dce3e7', borderRadius: 2.5 }}>
-      <TableContainer>
-        <Table size="small">
-          <TableHead>
-            <TableRow sx={{ bgcolor: '#f5f7f8' }}>
-              <TableCell>{t('name')}</TableCell>
-              <TableCell>{t('mobile')}</TableCell>
-              <TableCell>{t('address')}</TableCell>
-              {showAssignedMechanic && <TableCell>{t('assignedMechanic')}</TableCell>}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {customers.map((customer) => (
-              <TableRow
-                key={customer.customer_id}
-                sx={{ '&:last-child td': { border: 0 } }}
-              >
-                <TableCell sx={{ fontWeight: 700, py: 1.75 }}>
-                  {customer.full_name}
+    <>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: '1fr',
+            sm: 'repeat(2, minmax(0, 1fr))',
+            lg: 'repeat(3, minmax(0, 1fr))',
+          },
+          gap: 2,
+        }}
+      >
+        {customers.map((customer) => (
+          <Paper
+            key={customer.customer_id}
+            sx={{
+              p: 2.25,
+              border: 1,
+              borderColor: 'divider',
+              borderRadius: 2.5,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: 1.5,
+            }}
+          >
+            <Stack spacing={0.75}>
+              <Typography fontWeight={700} fontSize={16}>
+                {customer.full_name}
+              </Typography>
+
+              <Stack direction="row" alignItems="center" spacing={0.75}>
+                <PhoneOutlined sx={{ fontSize: 16, color: 'text.secondary' }} />
+                <Typography variant="body2" color="text.secondary">
+                  {customer.mobile}
+                </Typography>
+              </Stack>
+
+              {customer.address && (
+                <Typography variant="body2" color="text.secondary">
+                  {customer.address}
+                </Typography>
+              )}
+
+              {customer.vehicles.length > 0 && (
+                <Stack direction="row" gap={0.75} flexWrap="wrap" pt={0.5}>
                   {customer.vehicles.map((vehicle) => (
-                    <Typography
+                    <Chip
                       key={vehicle.vehicleId}
-                      variant="caption"
-                      display="block"
-                      color="text.secondary"
-                    >
-                      {vehicle.displayTitle}
-                    </Typography>
+                      size="small"
+                      variant="outlined"
+                      label={vehicle.displayTitle}
+                    />
                   ))}
-                </TableCell>
-                <TableCell>{customer.mobile}</TableCell>
-                <TableCell sx={{ color: 'text.secondary' }}>
-                  {customer.address || '—'}
-                </TableCell>
-                {showAssignedMechanic && (
-                  <TableCell>
-                    {customer.mechanic_name ? (
-                      <Chip
-                        size="small"
-                        label={`${w('mechanic')}: ${customer.mechanic_name}`}
-                      />
-                    ) : (
-                      <Typography variant="body2" color="text.secondary">
-                        {t('unassigned')}
-                      </Typography>
-                    )}
-                  </TableCell>
-                )}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-    </Paper>
+                </Stack>
+              )}
+
+              {showAssignedMechanic && customer.mechanic_name && (
+                <Box pt={0.5}>
+                  <Chip
+                    size="small"
+                    label={`${w('mechanic')}: ${customer.mechanic_name}`}
+                  />
+                </Box>
+              )}
+            </Stack>
+
+            <Stack direction="row" spacing={1} pt={1}>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<EditOutlined />}
+                onClick={() => {
+                  updateMutation.reset();
+                  setEditingCustomer(customer);
+                }}
+              >
+                {w('edit')}
+              </Button>
+              <Button
+                size="small"
+                variant="outlined"
+                color="error"
+                startIcon={<DeleteOutline />}
+                onClick={() => {
+                  deleteMutation.reset();
+                  setDeletingCustomer(customer);
+                }}
+              >
+                {w('remove')}
+              </Button>
+            </Stack>
+          </Paper>
+        ))}
+      </Box>
+
+      <Dialog
+        open={Boolean(editingCustomer)}
+        onClose={() => setEditingCustomer(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <Box
+          component="form"
+          noValidate
+          onSubmit={editForm.handleSubmit((values) => {
+            updateMutation.reset();
+            updateMutation.mutate(values);
+          })}
+        >
+          <DialogTitle>{t('editCustomer')}</DialogTitle>
+          <DialogContent dividers>
+            <Stack spacing={2} pt={0.5}>
+              <FormTextField
+                name="fullName"
+                control={editForm.control}
+                required
+                label={t('name')}
+                inputProps={{ maxLength: 150 }}
+                rules={{
+                  validate: (value) =>
+                    value.trim().length >= 2 || t('nameRequired'),
+                }}
+              />
+              <FormMobileField
+                name="mobile"
+                control={editForm.control}
+                label={t('mobile')}
+              />
+              <FormTextField
+                name="address"
+                control={editForm.control}
+                label={t('address')}
+                inputProps={{ maxLength: 500 }}
+              />
+              {updateMutation.isError && (
+                <Alert severity="error">
+                  {getApiErrorMessage(updateMutation.error, t('error'))}
+                </Alert>
+              )}
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setEditingCustomer(null)}>
+              {w('cancel')}
+            </Button>
+            <SubmitButton
+              loading={updateMutation.isPending}
+              label={t('save')}
+            />
+          </DialogActions>
+        </Box>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(deletingCustomer)}
+        onClose={() => setDeletingCustomer(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>{w('remove')}</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={1.5}>
+            <Typography>
+              {t('deleteCustomerConfirm')} ({deletingCustomer?.full_name})
+            </Typography>
+            {deleteMutation.isError && (
+              <Alert severity="error">
+                {getApiErrorMessage(deleteMutation.error, t('error'))}
+              </Alert>
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeletingCustomer(null)}>
+            {w('cancel')}
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={deleteMutation.isPending}
+            onClick={() => {
+              if (deletingCustomer) {
+                deleteMutation.mutate(deletingCustomer.customer_id);
+              }
+            }}
+          >
+            {w('remove')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 }
 
@@ -150,7 +345,7 @@ export function AddCustomerCard({
         saveMutation.reset();
         saveMutation.mutate(values);
       })}
-      sx={{ p: 2.5, border: '1px solid #dce3e7', borderRadius: 2.5 }}
+      sx={{ p: 2.5, border: 1, borderColor: 'divider', borderRadius: 2.5 }}
     >
       <Stack spacing={2}>
         <Stack direction="row" alignItems="center" spacing={1}>

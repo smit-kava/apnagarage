@@ -24,7 +24,7 @@ export function BookingQrCard() {
   }
 
   return (
-    <Paper sx={{ p: 2.5, border: '1px solid #dce3e7', borderRadius: 2.5 }}>
+    <Paper sx={{ p: 2.5, border: 1, borderColor: 'divider', borderRadius: 2.5 }}>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         spacing={2.5}
@@ -34,7 +34,8 @@ export function BookingQrCard() {
           sx={{
             p: 1.5,
             bgcolor: '#fff',
-            border: '1px solid #dce3e7',
+            border: 1,
+            borderColor: 'divider',
             borderRadius: 2,
             flexShrink: 0,
             textAlign: 'center',
@@ -60,7 +61,7 @@ export function BookingQrCard() {
             variant="body2"
             sx={{
               p: 1,
-              bgcolor: '#f5f7f8',
+              bgcolor: 'action.hover',
               borderRadius: 1.5,
               wordBreak: 'break-all',
               fontFamily: 'monospace',

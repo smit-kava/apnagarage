@@ -16,6 +16,7 @@ import {
   type RecordPaymentPayload,
   type SaveCustomerPayload,
   type ServiceTypeData,
+  type UpdateInvoicePayload,
   type VehicleType,
   type VerifyBookingOtpResult,
 } from '../types';
@@ -69,6 +70,17 @@ export const customerApi = {
     return new CustomerModel(saved);
   },
 
+  update: async (customerId: number, payload: SaveCustomerPayload) => {
+    const updated = await apiClient.patch<CustomerData>(
+      `/customers/${customerId}`,
+      payload
+    );
+    return new CustomerModel(updated);
+  },
+
+  delete: (customerId: number) =>
+    apiClient.delete<{ customer_id: number }>(`/customers/${customerId}`),
+
   createVehicle: (payload: {
     customerId: number;
     registrationNumber: string;
@@ -101,6 +113,9 @@ export const billingApi = {
 
   createInvoice: (payload: CreateInvoicePayload) =>
     apiClient.post('/invoices', payload),
+
+  updateInvoice: (invoiceId: number, payload: UpdateInvoicePayload) =>
+    apiClient.patch(`/invoices/${invoiceId}`, payload),
 
   recordPayment: (invoiceId: number, payload: RecordPaymentPayload) =>
     apiClient.post(`/invoices/${invoiceId}/payments`, payload),

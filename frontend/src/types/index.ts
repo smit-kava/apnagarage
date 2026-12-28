@@ -161,6 +161,15 @@ export interface CreateInvoicePayload {
   }>;
 }
 
+export interface UpdateInvoicePayload {
+  discount: number;
+  items: Array<{
+    description: string;
+    quantity: number;
+    unitPrice: number;
+  }>;
+}
+
 export interface RecordPaymentPayload {
   amount: number;
   paymentMethod: PaymentMethod;

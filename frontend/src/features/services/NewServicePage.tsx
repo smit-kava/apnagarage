@@ -1,5 +1,13 @@
-import { Alert, Paper, Stack } from '@mui/material';
-import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
+import {
+  Alert,
+  Autocomplete,
+  MenuItem,
+  Paper,
+  Stack,
+  TextField,
+} from '@mui/material';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useLocation } from 'react-router-dom';
 import {
@@ -45,24 +53,67 @@ const EMPTY_VALUES: NewServiceFormValues = {
 export default function NewServicePage() {
   const { t } = useLanguage();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const prefill = (location.state as BookingPrefillState | null) ?? null;
 
-  const { control, handleSubmit, reset } = useForm<NewServiceFormValues>({
-    defaultValues: {
-      ...EMPTY_VALUES,
-      name: prefill?.name || '',
-      mobile: prefill?.mobile || '',
-      registration: prefill?.registration || '',
-      type: prefill?.type || 'BIKE',
-      complaint: prefill?.complaint || '',
-    },
-    mode: 'onBlur',
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<CustomerModel | null>(null);
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string>('');
+
+  const customersQuery = useQuery({
+    queryKey: ['customers', 'list'],
+    queryFn: customerApi.list,
   });
+
+  const { control, handleSubmit, reset, setValue } =
+    useForm<NewServiceFormValues>({
+      defaultValues: {
+        ...EMPTY_VALUES,
+        name: prefill?.name || '',
+        mobile: prefill?.mobile || '',
+        registration: prefill?.registration || '',
+        type: prefill?.type || 'BIKE',
+        complaint: prefill?.complaint || '',
+      },
+      mode: 'onBlur',
+    });
+
+  const applyVehicle = (vehicle: VehicleModel) => {
+    setSelectedVehicleId(String(vehicle.vehicleId));
+    setValue('registration', vehicle.registrationNumber, {
+      shouldValidate: true,
+    });
+    setValue('type', vehicle.vehicleType, { shouldValidate: true });
+    setValue('brand', vehicle.brand, { shouldValidate: true });
+    setValue('model', vehicle.model, { shouldValidate: true });
+  };
+
+  const handleSelectCustomer = (customer: CustomerModel | null) => {
+    setSelectedCustomer(customer);
+    if (!customer) {
+      setSelectedVehicleId('');
+      return;
+    }
+
+    setValue('name', customer.full_name, { shouldValidate: true });
+    setValue('mobile', customer.mobile, { shouldValidate: true });
+
+    if (customer.vehicles.length > 0) {
+      applyVehicle(customer.vehicles[0]);
+    } else {
+      setSelectedVehicleId('');
+      setValue('registration', '');
+      setValue('brand', '');
+      setValue('model', '');
+    }
+  };
 
   const createOrderMutation = useMutation({
     mutationFn: async (values: NewServiceFormValues) => {
       const mobile = values.mobile.trim();
-      const registration = VehicleModel.normalizeRegistration(values.registration);
+      const registration = VehicleModel.normalizeRegistration(
+        values.registration
+      );
       const matches = await customerApi.search(mobile);
       const existingCustomer = matches.find((c) => c.mobile === mobile);
 
@@ -95,8 +146,14 @@ export default function NewServicePage() {
         bookingId: prefill?.bookingId ?? null,
       });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      setSelectedCustomer(null);
+      setSelectedVehicleId('');
       reset(EMPTY_VALUES);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['customers'] }),
+        queryClient.invalidateQueries({ queryKey: ['orders'] }),
+      ]);
     },
   });
 
@@ -104,6 +161,8 @@ export default function NewServicePage() {
     value: option.value,
     label: t(option.labelKey),
   }));
+
+  const customers = customersQuery.data ?? [];
 
   return (
     <Page title="startTitle">
@@ -117,6 +176,54 @@ export default function NewServicePage() {
         sx={{ p: { xs: 2, sm: 3 } }}
       >
         <Stack spacing={2}>
+          <Autocomplete
+            options={customers}
+            loading={customersQuery.isLoading}
+            value={selectedCustomer}
+            onChange={(_event, value) => handleSelectCustomer(value)}
+            getOptionLabel={(option) => {
+              const bikeNumbers = option.vehicles
+                .map((v) => v.registrationNumber)
+                .join(', ');
+              return bikeNumbers
+                ? `${option.full_name} · ${option.mobile} (${bikeNumbers})`
+                : `${option.full_name} · ${option.mobile}`;
+            }}
+            isOptionEqualToValue={(option, value) =>
+              option.customer_id === value.customer_id
+            }
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label={t('selectCustomerHint')}
+                placeholder={t('searchHint')}
+              />
+            )}
+          />
+
+          {selectedCustomer && selectedCustomer.vehicles.length > 1 && (
+            <TextField
+              select
+              label={t('selectVehicleHint')}
+              value={selectedVehicleId}
+              onChange={(event) => {
+                const picked = selectedCustomer.vehicles.find(
+                  (v) => String(v.vehicleId) === event.target.value
+                );
+                if (picked) applyVehicle(picked);
+              }}
+            >
+              {selectedCustomer.vehicles.map((vehicle) => (
+                <MenuItem
+                  key={vehicle.vehicleId}
+                  value={String(vehicle.vehicleId)}
+                >
+                  {vehicle.displayTitle}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
+
           <FormTextField
             name="name"
             control={control}

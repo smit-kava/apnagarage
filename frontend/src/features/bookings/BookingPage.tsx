@@ -136,9 +136,7 @@ export default function BookingPage() {
       <Page title="bookingTitle">
         <Paper sx={{ p: { xs: 2.5, sm: 3 } }}>
           <Stack spacing={2.25}>
-            <Alert severity="success">
-              {t('otpVerifiedSuccess')}: #{confirmedBookingId}
-            </Alert>
+            <Alert severity="success">{t('otpVerifiedSuccess')}</Alert>
             <Button
               variant="contained"
               onClick={handleBookAnother}
@@ -170,13 +168,8 @@ export default function BookingPage() {
         >
           <Stack spacing={2.25}>
             <Alert severity="info">
-              {t('otpSentInfo')}: <strong>{pendingBooking.mobile}</strong> ({t('reference')}: #
-              {pendingBooking.bookingId})
+              {t('otpSentInfo')}: <strong>{pendingBooking.mobile}</strong>
             </Alert>
-
-            <Typography variant="body2" color="text.secondary">
-              {t('bookingSuccess')}: #{pendingBooking.bookingId}
-            </Typography>
 
             <Controller
               name="otp"

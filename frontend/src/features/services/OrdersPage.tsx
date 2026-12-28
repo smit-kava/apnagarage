@@ -25,7 +25,7 @@ function OrderCard({ order }: { order: OrderData }) {
     <Paper sx={{ p: 2.5 }}>
       <Stack spacing={1.5}>
         <Typography fontWeight={700}>
-          {order.full_name} · #{order.service_order_id}
+          {order.full_name}
         </Typography>
         <Typography color="text.secondary">
           {order.registration_number} · {order.brand} {order.model}

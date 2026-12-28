@@ -2,31 +2,42 @@ import { useState } from 'react';
 import {
   AppBar,
   Avatar,
+  BottomNavigation,
+  BottomNavigationAction,
   Box,
   Drawer,
   IconButton,
   MenuItem,
+  Paper,
   Select,
   Stack,
   Toolbar,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import {
+  Add,
+  AddCircleOutline,
   AssignmentOutlined,
   BuildOutlined,
   ChevronRight,
+  DarkModeOutlined,
   DashboardOutlined,
   EngineeringOutlined,
   EventNoteOutlined,
+  LightModeOutlined,
   Logout,
   Menu,
+  PaymentsOutlined,
   PeopleAltOutlined,
+  PersonAddAltOutlined,
   PrecisionManufacturingOutlined,
   ReceiptLongOutlined,
   SettingsSuggestOutlined,
 } from '@mui/icons-material';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthProvider';
+import { useThemeMode } from '../../app/theme/ThemeModeProvider';
 import { useLanguage } from '../../i18n/LanguageProvider';
 import type { Language, TranslationKey } from '../../i18n/resources';
 import { useWorkshopText, type WorkshopKey } from '../../i18n/workshop';
@@ -47,15 +58,25 @@ const workshop: Item[] = [
 ];
 
 const operations: Item[] = [
-  { path: '/customers', label: 'customers', icon: PeopleAltOutlined },
+  { path: '/customers', label: 'allCustomers', icon: PeopleAltOutlined },
+  { path: '/customers?tab=add', label: 'addCustomer', icon: PersonAddAltOutlined },
   { path: '/work', label: 'services', icon: BuildOutlined },
   { path: '/bookings', label: 'bookings', icon: EventNoteOutlined },
-  { path: '/billing', label: 'billing', icon: ReceiptLongOutlined },
+  { path: '/billing', label: 'allBills', icon: ReceiptLongOutlined },
+  { path: '/billing?tab=create', label: 'createInvoice', icon: AddCircleOutline },
+  { path: '/billing?tab=payment', label: 'payment', icon: PaymentsOutlined },
 ];
 
 const mechanicMenu: Item[] = [
   { path: '/', label: 'dashboard', icon: DashboardOutlined },
   ...operations,
+];
+
+const mobileNavItems: Item[] = [
+  { path: '/', label: 'dashboard', icon: DashboardOutlined },
+  { path: '/customers', label: 'customers', icon: PeopleAltOutlined },
+  { path: '/bookings', label: 'bookings', icon: EventNoteOutlined },
+  { path: '/billing', label: 'billing', icon: ReceiptLongOutlined },
 ];
 
 export function Brand({ dark = false }: { dark?: boolean }) {
@@ -105,12 +126,26 @@ function LanguageSelect() {
       value={language}
       onChange={(e) => setLanguage(e.target.value as Language)}
       inputProps={{ 'aria-label': t('language') }}
-      sx={{ borderRadius: 2, bgcolor: '#fff' }}
+      sx={{ borderRadius: 2, bgcolor: 'background.paper' }}
     >
       <MenuItem value="en">English</MenuItem>
       <MenuItem value="gu">ગુજરાતી</MenuItem>
       <MenuItem value="hi">हिन्दी</MenuItem>
     </Select>
+  );
+}
+
+function ThemeToggleButton() {
+  const { mode, toggleMode } = useThemeMode();
+  const { t } = useLanguage();
+  const label = mode === 'dark' ? t('lightMode') : t('darkMode');
+
+  return (
+    <Tooltip title={label}>
+      <IconButton onClick={toggleMode} aria-label={label} color="inherit">
+        {mode === 'dark' ? <LightModeOutlined /> : <DarkModeOutlined />}
+      </IconButton>
+    </Tooltip>
   );
 }
 
@@ -120,45 +155,52 @@ export function AppLayout() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const isOwner = user?.role === 'OWNER';
 
   const label = (item: Item) =>
     item.workshop ? w(item.label as WorkshopKey) : t(item.label as TranslationKey);
 
   const items = [...workshop, ...operations];
-  const current = items.find((i) => i.path === location.pathname);
+  const currentFullPath = `${location.pathname}${location.search}`;
+  const current =
+    items.find((i) => i.path === currentFullPath) ||
+    items.find((i) => i.path === location.pathname);
 
   const nav = (list: Item[]) =>
-    list.map((item) => (
-      <Box
-        key={item.path}
-        component={NavLink}
-        to={item.path}
-        end={item.path === '/'}
-        onClick={() => setOpen(false)}
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1.5,
-          px: 1.5,
-          py: 1.35,
-          borderRadius: 2,
-          color: '#b9c7d0',
-          textDecoration: 'none',
-          fontSize: 14,
-          fontWeight: 600,
-          '&:hover': { bgcolor: '#2b3b45', color: '#fff' },
-          '&.active': {
-            bgcolor: '#35424a',
-            color: '#ffd08a',
-            boxShadow: 'inset 3px 0 #efad45',
-          },
-        }}
-      >
-        <item.icon sx={{ fontSize: 21 }} />
-        {label(item)}
-      </Box>
-    ));
+    list.map((item) => {
+      const isActive =
+        item.path === '/'
+          ? location.pathname === '/'
+          : currentFullPath === item.path;
+
+      return (
+        <Box
+          key={item.path}
+          component={Link}
+          to={item.path}
+          onClick={() => setOpen(false)}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            px: 1.5,
+            py: 1.35,
+            borderRadius: 2,
+            color: isActive ? '#ffd08a' : '#b9c7d0',
+            bgcolor: isActive ? '#35424a' : 'transparent',
+            boxShadow: isActive ? 'inset 3px 0 #efad45' : 'none',
+            textDecoration: 'none',
+            fontSize: 14,
+            fontWeight: 600,
+            '&:hover': { bgcolor: '#2b3b45', color: '#fff' },
+          }}
+        >
+          <item.icon sx={{ fontSize: 21 }} />
+          {label(item)}
+        </Box>
+      );
+    });
 
   const sidebar = (
     <Box
@@ -269,12 +311,16 @@ export function AppLayout() {
           sx={{
             px: { xs: 2, md: 5 },
             py: 2,
-            bgcolor: '#fff',
-            borderBottom: '1px solid #dce3e7',
+            bgcolor: 'background.paper',
+            borderBottom: 1,
+            borderColor: 'divider',
           }}
         >
           <Brand />
-          <LanguageSelect />
+          <Stack direction="row" alignItems="center" spacing={1}>
+            <ThemeToggleButton />
+            <LanguageSelect />
+          </Stack>
         </Stack>
         <Box component="main">
           <Outlet />
@@ -282,6 +328,12 @@ export function AppLayout() {
       </Box>
     );
   }
+
+  const activeMobilePath = mobileNavItems.some(
+    (item) => item.path === location.pathname
+  )
+    ? location.pathname
+    : false;
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex' }}>
@@ -305,9 +357,10 @@ export function AppLayout() {
           position="sticky"
           elevation={0}
           sx={{
-            bgcolor: '#fff',
+            bgcolor: 'background.paper',
             color: 'text.primary',
-            borderBottom: '1px solid #dce3e7',
+            borderBottom: 1,
+            borderColor: 'divider',
           }}
         >
           <Toolbar sx={{ gap: 1.5, minHeight: '72px !important', px: { xs: 2, lg: 4 } }}>
@@ -324,11 +377,12 @@ export function AppLayout() {
               {t('workspace')}
             </Typography>
             <ChevronRight
-              sx={{ display: { xs: 'none', sm: 'block' }, color: '#89979f', fontSize: 18 }}
+              sx={{ display: { xs: 'none', sm: 'block' }, color: 'text.secondary', fontSize: 18 }}
             />
             <Typography fontWeight={700} sx={{ flex: 1 }}>
               {current ? label(current) : t('dashboard')}
             </Typography>
+            <ThemeToggleButton />
             <LanguageSelect />
             <Avatar
               sx={{
@@ -344,10 +398,99 @@ export function AppLayout() {
             </Avatar>
           </Toolbar>
         </AppBar>
-        <Box component="main" sx={{ maxWidth: 1600, mx: 'auto', p: { xs: 2, sm: 3, lg: 4 } }}>
+        <Box
+          component="main"
+          sx={{
+            maxWidth: 1600,
+            mx: 'auto',
+            p: { xs: 2, sm: 3, lg: 4 },
+            pb: { xs: 10, md: 4 },
+          }}
+        >
           <Outlet />
         </Box>
       </Box>
+
+      <Paper
+        elevation={6}
+        sx={{
+          display: { xs: 'block', md: 'none' },
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: (theme) => theme.zIndex.appBar,
+          bgcolor: 'background.paper',
+          borderTop: 1,
+          borderColor: 'divider',
+        }}
+      >
+        <BottomNavigation
+          showLabels
+          value={
+            location.pathname === '/customers' &&
+            new URLSearchParams(location.search).get('tab') === 'add'
+              ? false
+              : activeMobilePath
+          }
+          onChange={(_event, newPath: string) => {
+            if (newPath) navigate(newPath);
+          }}
+          sx={{
+            bgcolor: 'transparent',
+            height: 68,
+            '& .MuiBottomNavigationAction-root': {
+              minWidth: 0,
+              px: 0.5,
+              color: 'text.secondary',
+            },
+            '& .Mui-selected': {
+              color: 'primary.main',
+            },
+          }}
+        >
+          <BottomNavigationAction
+            value={mobileNavItems[0].path}
+            label={label(mobileNavItems[0])}
+            icon={<DashboardOutlined />}
+          />
+          <BottomNavigationAction
+            value={mobileNavItems[1].path}
+            label={label(mobileNavItems[1])}
+            icon={<PeopleAltOutlined />}
+          />
+          <BottomNavigationAction
+            value="/customers?tab=add"
+            aria-label={t('addCustomer')}
+            icon={
+              <Box
+                sx={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: '50%',
+                  bgcolor: '#4fb3e8',
+                  color: '#0b1420',
+                  display: 'grid',
+                  placeItems: 'center',
+                  boxShadow: '0 0 18px rgba(79, 179, 232, 0.45)',
+                }}
+              >
+                <Add />
+              </Box>
+            }
+          />
+          <BottomNavigationAction
+            value={mobileNavItems[2].path}
+            label={label(mobileNavItems[2])}
+            icon={<EventNoteOutlined />}
+          />
+          <BottomNavigationAction
+            value={mobileNavItems[3].path}
+            label={label(mobileNavItems[3])}
+            icon={<ReceiptLongOutlined />}
+          />
+        </BottomNavigation>
+      </Paper>
     </Box>
   );
 }

@@ -65,9 +65,10 @@ export default function LoginPage() {
           },
           borderRadius: 4,
           overflow: 'hidden',
-          border: '1px solid #d8e1e6',
+          border: 1,
+          borderColor: 'divider',
           boxShadow: '0 16px 48px rgba(34,50,60,.08)',
-          bgcolor: '#fff',
+          bgcolor: 'background.paper',
         }}
       >
         <Box
@@ -134,7 +135,7 @@ export default function LoginPage() {
             loginMutation.reset();
             loginMutation.mutate(values);
           })}
-          sx={{ p: { xs: 2.5, md: 4 }, border: '1px solid #dce5e1' }}
+          sx={{ p: { xs: 2.5, md: 4 }, border: 1, borderColor: 'divider' }}
         >
           <Stack spacing={2.25}>
             <Typography
@@ -167,21 +168,6 @@ export default function LoginPage() {
               autoComplete="current-password"
               rules={{
                 required: t('loginError'),
-              }}
-            />
-
-            <FormTextField
-              name="garageId"
-              control={control}
-              required
-              type="number"
-              label={w('garage')}
-              inputProps={{ min: 1 }}
-              rules={{
-                validate: (value) => {
-                  const id = Number(value);
-                  return (Number.isInteger(id) && id > 0) || t('error');
-                },
               }}
             />
 

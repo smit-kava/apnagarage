@@ -41,7 +41,7 @@ export default function BookingsPage() {
                   flexWrap="wrap"
                 >
                   <Typography fontWeight={700}>
-                    #{booking.booking_id} · {booking.customer_name}
+                    {booking.customer_name}
                   </Typography>
                   <Chip
                     size="small"

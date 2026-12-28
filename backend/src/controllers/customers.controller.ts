@@ -214,6 +214,153 @@ export async function createCustomer(req: Request, res: Response) {
   }
 }
 
+export async function updateCustomer(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return fail(res, 'Invalid customer');
+  const parsed = customerDto.safeParse(req.body);
+  if (!parsed.success) {
+    return fail(res, parsed.error.issues[0]?.message ?? 'Invalid customer details');
+  }
+  const { fullName, mobile, address, notes, assignedMechanicId } = parsed.data;
+  const isOwner = req.user!.role === 'OWNER';
+
+  try {
+    const pool = await getPool();
+    if (isOwner && assignedMechanicId !== undefined && assignedMechanicId !== null) {
+      const mechanicCheck = await pool
+        .request()
+        .input('garageId', sql.BigInt, req.user!.garageId)
+        .input('mechanicId', sql.BigInt, assignedMechanicId)
+        .query(
+          `SELECT 1 AS found
+           FROM dbo.app_users
+           WHERE garage_id = @garageId AND user_id = @mechanicId AND role = N'STAFF' AND is_active = 1`
+        );
+      if (!mechanicCheck.recordset.length) {
+        return fail(res, 'Assigned mechanic not found or inactive', 400);
+      }
+    }
+
+    const request = pool
+      .request()
+      .input('garageId', sql.BigInt, req.user!.garageId)
+      .input('customerId', sql.BigInt, id)
+      .input('fullName', sql.NVarChar(150), fullName)
+      .input('mobile', sql.NVarChar(15), mobile)
+      .input('address', sql.NVarChar(sql.MAX), address)
+      .input('notes', sql.NVarChar(sql.MAX), notes);
+
+    const updateMechanicClause =
+      isOwner && assignedMechanicId !== undefined
+        ? ', assigned_mechanic_id = @assignedMechanicId'
+        : '';
+
+    if (isOwner && assignedMechanicId !== undefined) {
+      request.input('assignedMechanicId', sql.BigInt, assignedMechanicId);
+    }
+
+    const result = await request.query(
+      `UPDATE dbo.customers
+       SET full_name = @fullName,
+           mobile = @mobile,
+           address = @address,
+           notes = @notes${updateMechanicClause},
+           updated_at = SYSDATETIMEOFFSET()
+       OUTPUT INSERTED.customer_id, INSERTED.full_name, INSERTED.mobile, INSERTED.address, INSERTED.assigned_mechanic_id
+       WHERE garage_id = @garageId AND customer_id = @customerId`
+    );
+
+    if (!result.recordset.length) return fail(res, 'Customer not found', 404);
+
+    const row = result.recordset[0];
+    return ok(
+      res,
+      {
+        ...row,
+        customer_id: Number(row.customer_id),
+        assigned_mechanic_id:
+          row.assigned_mechanic_id !== null && row.assigned_mechanic_id !== undefined
+            ? Number(row.assigned_mechanic_id)
+            : null,
+      },
+      'Customer updated'
+    );
+  } catch (e) {
+    if (isUniqueConstraintError(e)) {
+      return fail(res, 'Mobile number already exists', 409);
+    }
+    console.error(e);
+    return fail(res, 'Could not update customer', 500);
+  }
+}
+
+export async function deleteCustomer(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return fail(res, 'Invalid customer');
+
+  try {
+    const outcome = await withTransaction(async (tx) => {
+      const exists = await tx
+        .request()
+        .input('garageId', sql.BigInt, req.user!.garageId)
+        .input('customerId', sql.BigInt, id)
+        .query(
+          'SELECT 1 AS found FROM dbo.customers WHERE garage_id = @garageId AND customer_id = @customerId'
+        );
+      if (!exists.recordset.length) {
+        return { error: 'Customer not found', statusCode: 404 as const };
+      }
+
+      const refs = await tx
+        .request()
+        .input('garageId', sql.BigInt, req.user!.garageId)
+        .input('customerId', sql.BigInt, id)
+        .query(
+          `SELECT TOP (1) 1 AS has_refs
+           FROM dbo.service_orders
+           WHERE garage_id = @garageId AND customer_id = @customerId
+           UNION ALL
+           SELECT TOP (1) 1 AS has_refs
+           FROM dbo.bookings
+           WHERE garage_id = @garageId AND customer_id = @customerId`
+        );
+      if (refs.recordset.length) {
+        return {
+          error: 'Cannot delete customer with existing service orders or bookings',
+          statusCode: 409 as const,
+        };
+      }
+
+      await tx
+        .request()
+        .input('garageId', sql.BigInt, req.user!.garageId)
+        .input('customerId', sql.BigInt, id)
+        .query(
+          'DELETE FROM dbo.vehicles WHERE garage_id = @garageId AND customer_id = @customerId'
+        );
+
+      await tx
+        .request()
+        .input('garageId', sql.BigInt, req.user!.garageId)
+        .input('customerId', sql.BigInt, id)
+        .query(
+          'DELETE FROM dbo.customers WHERE garage_id = @garageId AND customer_id = @customerId'
+        );
+
+      return { data: { customer_id: id } };
+    });
+
+    if ('error' in outcome && outcome.error) {
+      return fail(res, outcome.error, outcome.statusCode);
+    }
+
+    return ok(res, outcome.data, 'Customer deleted');
+  } catch (e) {
+    console.error(e);
+    return fail(res, 'Could not delete customer', 500);
+  }
+}
+
 export async function createVehicle(req: Request, res: Response) {
   const parsed = vehicleDto.safeParse(req.body);
   if (!parsed.success) return fail(res, parsed.error.issues[0]?.message ?? 'Invalid vehicle details');

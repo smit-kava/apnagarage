@@ -60,14 +60,21 @@ export const statusDto = z.object({
   note: z.string().trim().max(500).optional().default('')
 });
 
+export const invoiceItemDto = z.object({
+  description: z.string().trim().min(1).max(200),
+  quantity: z.coerce.number().positive().max(9999),
+  unitPrice: z.coerce.number().min(0).max(10000000)
+});
+
 export const invoiceDto = z.object({
   serviceOrderId: z.coerce.number().int().positive(),
   discount: z.coerce.number().min(0).default(0),
-  items: z.array(z.object({
-    description: z.string().trim().min(1).max(200),
-    quantity: z.coerce.number().positive().max(9999),
-    unitPrice: z.coerce.number().min(0).max(10000000)
-  })).min(1).max(50)
+  items: z.array(invoiceItemDto).min(1).max(50)
+});
+
+export const updateInvoiceDto = z.object({
+  discount: z.coerce.number().min(0).default(0),
+  items: z.array(invoiceItemDto).min(1).max(50)
 });
 
 export const paymentDto = z.object({

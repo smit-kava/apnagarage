@@ -4,8 +4,10 @@ import { login, setupOwner } from '../controllers/auth.controller.js';
 import {
   createCustomer,
   createVehicle,
+  deleteCustomer,
   listCustomers,
   searchCustomers,
+  updateCustomer,
 } from '../controllers/customers.controller.js';
 import {
   createPublicBooking,
@@ -14,7 +16,12 @@ import {
   verifyPublicBookingOtp,
 } from '../controllers/bookings.controller.js';
 import { createOrder, listOrders, updateOrderStatus } from '../controllers/orders.controller.js';
-import { addPayment, createInvoice, listInvoices } from '../controllers/billing.controller.js';
+import {
+  addPayment,
+  createInvoice,
+  listInvoices,
+  updateInvoice,
+} from '../controllers/billing.controller.js';
 import { requireAuth } from '../middleware/auth.js';
 import { getPool } from '../config/db.js';
 import { fail, ok } from '../utils/http.js';
@@ -92,12 +99,15 @@ router.patch(
 router.get('/customers', handle(listCustomers));
 router.get('/customers/search', handle(searchCustomers));
 router.post('/customers', createCustomer);
+router.patch('/customers/:id', updateCustomer);
+router.delete('/customers/:id', deleteCustomer);
 router.post('/vehicles', createVehicle);
 router.get('/bookings', handle(listBookings));
 router.post('/service-orders', createOrder);
 router.get('/service-orders', handle(listOrders));
 router.patch('/service-orders/:id/status', updateOrderStatus);
 router.post('/invoices', createInvoice);
+router.patch('/invoices/:invoiceId', updateInvoice);
 router.get('/invoices', handle(listInvoices));
 router.post('/invoices/:invoiceId/payments', addPayment);
 

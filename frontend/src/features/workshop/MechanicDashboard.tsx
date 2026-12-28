@@ -10,6 +10,7 @@ import {
   Button,
   Card,
   CardActionArea,
+  Chip,
   CircularProgress,
   Paper,
   Stack,
@@ -47,31 +48,35 @@ export function MechanicDashboard() {
   const customers = customersQuery.data ?? [];
   const bookings = bookingsQuery.data ?? [];
   const invoices = invoicesQuery.data ?? [];
+  const unpaidCount = invoices.filter((i) => !i.isFullyPaid).length;
 
   const summaryCards = [
     {
       label: t('customers'),
       value: customersQuery.isLoading ? '—' : customers.length,
+      pill: `${customers.length} ${t('allCustomers').toLowerCase()}`,
       to: '/customers',
       icon: PeopleAltOutlined,
-      color: '#365d93',
-      bg: '#e8effa',
+      iconColor: '#60a5fa',
+      iconBg: 'rgba(59, 130, 246, 0.16)',
     },
     {
       label: t('bookings'),
       value: bookingsQuery.isLoading ? '—' : bookings.length,
+      pill: bookings.length === 0 ? t('empty') : `${bookings.length} ${t('bookings').toLowerCase()}`,
       to: '/bookings',
       icon: EventNoteOutlined,
-      color: '#685394',
-      bg: '#f0eafa',
+      iconColor: '#fbbf24',
+      iconBg: 'rgba(245, 158, 11, 0.16)',
     },
     {
       label: t('billing'),
       value: invoicesQuery.isLoading ? '—' : invoices.length,
+      pill: unpaidCount === 0 ? t('paid') : `${unpaidCount} ${t('balance')}`,
       to: '/billing',
       icon: ReceiptLongOutlined,
-      color: '#216b60',
-      bg: '#e4f2ed',
+      iconColor: '#34d399',
+      iconBg: 'rgba(16, 185, 129, 0.16)',
     },
   ];
 
@@ -84,10 +89,18 @@ export function MechanicDashboard() {
         gap={2}
       >
         <Box>
-          <Typography fontSize={11} letterSpacing=".16em" fontWeight={800} color="primary.main">
+          <Typography
+            fontSize={11}
+            letterSpacing=".16em"
+            fontWeight={800}
+            color="primary.main"
+          >
             {w('mechanic').toUpperCase()}
           </Typography>
-          <Typography variant="h1" sx={{ fontSize: { xs: '2rem', md: '2.5rem' }, mt: 0.5 }}>
+          <Typography
+            variant="h1"
+            sx={{ fontSize: { xs: '1.9rem', md: '2.4rem' }, mt: 0.5 }}
+          >
             {w('mechanicDashboard')}
           </Typography>
           <Typography color="text.secondary" mt={0.75}>
@@ -95,8 +108,14 @@ export function MechanicDashboard() {
           </Typography>
         </Box>
 
-        <Stack direction="row" spacing={1.5} flexWrap="wrap">
-          <Button component={Link} to="/book" variant="outlined">
+        <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap>
+          <Button
+            component={Link}
+            to="/book"
+            variant="outlined"
+            startIcon={<EventNoteOutlined />}
+            sx={{ borderColor: 'divider', color: 'text.primary' }}
+          >
             {t('publicBooking')}
           </Button>
           <Button
@@ -107,7 +126,13 @@ export function MechanicDashboard() {
           >
             {t('newService')}
           </Button>
-          <Button component={Link} to="/billing" variant="outlined">
+          <Button
+            component={Link}
+            to="/billing?tab=create"
+            variant="outlined"
+            startIcon={<ReceiptLongOutlined />}
+            sx={{ borderColor: 'divider', color: 'text.primary' }}
+          >
             {t('createInvoice')}
           </Button>
         </Stack>
@@ -116,32 +141,50 @@ export function MechanicDashboard() {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' },
+          gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
           gap: 2,
         }}
       >
-        {summaryCards.map(({ label, value, to, icon: Icon, color, bg }) => (
+        {summaryCards.map(({ label, value, pill, to, icon: Icon, iconColor, iconBg }) => (
           <Card key={to} sx={{ borderRadius: 2.5 }}>
             <CardActionArea component={Link} to={to} sx={{ p: 2.5 }}>
               <Box
                 sx={{
-                  width: 43,
-                  height: 43,
-                  bgcolor: bg,
-                  color,
-                  borderRadius: 2,
+                  width: 42,
+                  height: 42,
+                  bgcolor: iconBg,
+                  color: iconColor,
+                  borderRadius: '50%',
                   display: 'grid',
                   placeItems: 'center',
                 }}
               >
-                <Icon />
+                <Icon fontSize="small" />
               </Box>
-              <Typography sx={{ fontSize: 34, lineHeight: 1.2, fontWeight: 800, mt: 2 }}>
-                {value}
-              </Typography>
-              <Typography color="text.secondary" fontSize={14} fontWeight={600}>
-                {label}
-              </Typography>
+
+              <Stack
+                direction="row"
+                alignItems="flex-end"
+                justifyContent="space-between"
+                gap={1}
+                mt={2}
+              >
+                <Box>
+                  <Typography sx={{ fontSize: 32, lineHeight: 1.15, fontWeight: 800 }}>
+                    {value}
+                  </Typography>
+                  <Typography color="text.secondary" fontSize={14} fontWeight={600} mt={0.25}>
+                    {label}
+                  </Typography>
+                </Box>
+
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  label={pill}
+                  sx={{ borderColor: 'divider', color: 'text.secondary' }}
+                />
+              </Stack>
             </CardActionArea>
           </Card>
         ))}
@@ -158,7 +201,7 @@ export function MechanicDashboard() {
         }}
       >
         <Stack spacing={2}>
-          <Paper sx={{ p: 2.5, border: '1px solid #dce3e7', borderRadius: 2.5 }}>
+          <Paper sx={{ p: 2.5, border: 1, borderColor: 'divider', borderRadius: 2.5 }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
               <Typography variant="h3">{t('myCustomers')}</Typography>
               <Button component={Link} to="/customers" size="small">

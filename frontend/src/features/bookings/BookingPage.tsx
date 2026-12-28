@@ -9,7 +9,9 @@ import {
 } from '@mui/material';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Controller, useForm } from 'react-hook-form';
+import { BikeImagePicker } from '../../components/common/BikeImagePicker';
 import {
+  FormBikePlateField,
   FormMobileField,
   FormSelectField,
   FormTextField,
@@ -61,7 +63,14 @@ export default function BookingPage() {
 
   const [pendingBooking, setPendingBooking] = useState<PendingBooking | null>(null);
   const [confirmedBookingId, setConfirmedBookingId] = useState<number | null>(null);
+  const [confirmedDetails, setConfirmedDetails] = useState<{
+    name: string;
+    mobile: string;
+    plate: string;
+    complaint: string;
+  } | null>(null);
   const [cooldown, setCooldown] = useState(0);
+  const [bikeImage, setBikeImage] = useState<string | null>(null);
 
   const bookingForm = useForm<BookingFormValues>({
     defaultValues: DEFAULT_VALUES,
@@ -81,6 +90,11 @@ export default function BookingPage() {
     return () => window.clearInterval(timer);
   }, [cooldown]);
 
+  const publicGarageQuery = useQuery({
+    queryKey: ['public-garage'],
+    queryFn: bookingApi.getPublicGarage,
+  });
+
   const serviceTypesQuery = useQuery({
     queryKey: ['service-types'],
     queryFn: bookingApi.getServiceTypes,
@@ -98,6 +112,7 @@ export default function BookingPage() {
       setCooldown(VALIDATION_RULES.RESEND_COOLDOWN_SECONDS);
       otpForm.reset({ otp: '' });
       bookingForm.reset(DEFAULT_VALUES);
+      setBikeImage(null);
     },
   });
 
@@ -122,6 +137,7 @@ export default function BookingPage() {
 
   const handleBookAnother = () => {
     setConfirmedBookingId(null);
+    setConfirmedDetails(null);
     setPendingBooking(null);
     setCooldown(0);
     bookingMutation.reset();
@@ -132,18 +148,46 @@ export default function BookingPage() {
   };
 
   if (confirmedBookingId !== null) {
+    const rawShopPhone = (publicGarageQuery.data?.phone || '').replace(/\D/g, '');
+    const whatsappTarget =
+      rawShopPhone.length === 10
+        ? `91${rawShopPhone}`
+        : rawShopPhone.length > 10
+          ? rawShopPhone
+          : '';
+    const waLines = [
+      `${publicGarageQuery.data?.garage_name || 'Apna Garage'} - Service Booking (OTP Verified)`,
+      confirmedDetails?.name ? `Name: ${confirmedDetails.name}` : '',
+      confirmedDetails?.mobile ? `Mobile: ${confirmedDetails.mobile}` : '',
+      confirmedDetails?.plate ? `Bike Plate: ${confirmedDetails.plate}` : '',
+      confirmedDetails?.complaint ? `Problem: ${confirmedDetails.complaint}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    const whatsappUrl = `https://wa.me/${whatsappTarget}?text=${encodeURIComponent(
+      waLines
+    )}`;
+
     return (
       <Page title="bookingTitle">
         <Paper sx={{ p: { xs: 2.5, sm: 3 } }}>
           <Stack spacing={2.25}>
             <Alert severity="success">{t('otpVerifiedSuccess')}</Alert>
-            <Button
-              variant="contained"
-              onClick={handleBookAnother}
-              sx={{ alignSelf: 'flex-start' }}
-            >
-              {t('bookAnother')}
-            </Button>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+              <Button
+                variant="contained"
+                color="success"
+                component="a"
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t('sendWhatsapp')}
+              </Button>
+              <Button variant="outlined" onClick={handleBookAnother}>
+                {t('bookAnother')}
+              </Button>
+            </Stack>
           </Stack>
         </Paper>
       </Page>
@@ -253,7 +297,15 @@ export default function BookingPage() {
           bookingMutation.reset();
           verifyOtpMutation.reset();
           resendOtpMutation.reset();
-          bookingMutation.mutate(BookingModel.buildPayload(values));
+          setConfirmedDetails({
+            name: values.customerName.trim(),
+            mobile: values.customerMobile.trim(),
+            plate: values.vehicleRegistration.trim(),
+            complaint: values.complaint.trim(),
+          });
+          bookingMutation.mutate(
+            BookingModel.buildPayload({ ...values, bikeImage })
+          );
         })}
         sx={{ p: { xs: 2.5, sm: 3 } }}
       >
@@ -285,12 +337,10 @@ export default function BookingPage() {
             autoComplete="tel"
           />
 
-          <FormTextField
+          <FormBikePlateField
             name="vehicleRegistration"
             control={bookingForm.control}
-            uppercase
             label={t('registration')}
-            inputProps={{ maxLength: 20 }}
             rules={{
               validate: (value) =>
                 value.trim().length <= 20 || t('registrationTooLong'),
@@ -337,6 +387,8 @@ export default function BookingPage() {
                 value.trim().length <= 2000 || t('complaintTooLong'),
             }}
           />
+
+          <BikeImagePicker value={bikeImage} onChange={setBikeImage} />
 
           {bookingMutation.isError && (
             <Alert severity="error">

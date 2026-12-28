@@ -28,6 +28,11 @@ export const authApi = {
 };
 
 export const bookingApi = {
+  getPublicGarage: () =>
+    apiClient.get<{ garage_name: string; phone: string; address: string }>(
+      '/public/garage'
+    ),
+
   getServiceTypes: () =>
     apiClient.get<ServiceTypeData[]>('/public/service-types'),
 
@@ -87,6 +92,7 @@ export const customerApi = {
     vehicleType: VehicleType;
     brand: string;
     model: string;
+    bikeImage?: string | null;
   }) => apiClient.post<{ vehicle_id: number }>('/vehicles', payload),
 };
 

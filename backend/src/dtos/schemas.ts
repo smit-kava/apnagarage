@@ -30,7 +30,8 @@ export const vehicleDto = z.object({
   vehicleType: z.enum(['BIKE', 'SCOOTER', 'OTHER']),
   brand: z.string().trim().max(80).optional().default(''),
   model: z.string().trim().max(100).optional().default(''),
-  notes: z.string().trim().max(1000).optional().default('')
+  notes: z.string().trim().max(1000).optional().default(''),
+  bikeImage: z.string().max(4_000_000).optional().nullable().default(null)
 });
 
 export const bookingDto = z.object({
@@ -40,7 +41,8 @@ export const bookingDto = z.object({
   vehicleType: z.enum(['BIKE', 'SCOOTER', 'OTHER']).default('OTHER'),
   serviceTypeId: z.coerce.number().int().positive().optional().nullable(),
   complaint: z.string().trim().max(2000).optional().default(''),
-  preferredDate: z.string().date().optional().nullable()
+  preferredDate: z.string().date().optional().nullable(),
+  bikeImage: z.string().max(4_000_000).optional().nullable().default(null)
 });
 
 export const verifyBookingOtpDto = z.object({

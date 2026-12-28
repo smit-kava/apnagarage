@@ -26,7 +26,7 @@ async function attachVehicles(garageId: number, customers: CustomerRow[]) {
   });
 
   const vehiclesResult = await vehiclesRequest.query(
-    `SELECT vehicle_id, customer_id, registration_number, vehicle_type, brand, model
+    `SELECT vehicle_id, customer_id, registration_number, vehicle_type, brand, model, bike_image
      FROM dbo.vehicles
      WHERE garage_id = @garageId AND customer_id IN (${idParams.join(', ')})`
   );
@@ -41,6 +41,7 @@ async function attachVehicles(garageId: number, customers: CustomerRow[]) {
       vehicleType: v.vehicle_type,
       brand: v.brand,
       model: v.model,
+      bikeImage: v.bike_image ?? null,
     });
     vehiclesByCustomer.set(cid, list);
   }
@@ -376,10 +377,11 @@ export async function createVehicle(req: Request, res: Response) {
       .input('brand', sql.NVarChar(80), v.brand)
       .input('model', sql.NVarChar(100), v.model)
       .input('notes', sql.NVarChar(sql.MAX), v.notes)
+      .input('bikeImage', sql.NVarChar(sql.MAX), v.bikeImage ?? null)
       .query(
-        `INSERT INTO dbo.vehicles (garage_id, customer_id, registration_number, vehicle_type, brand, model, notes)
-         OUTPUT INSERTED.vehicle_id, INSERTED.customer_id, INSERTED.registration_number, INSERTED.vehicle_type, INSERTED.brand, INSERTED.model
-         VALUES (@garageId, @customerId, @registrationNumber, @vehicleType, @brand, @model, @notes)`
+        `INSERT INTO dbo.vehicles (garage_id, customer_id, registration_number, vehicle_type, brand, model, notes, bike_image)
+         OUTPUT INSERTED.vehicle_id, INSERTED.customer_id, INSERTED.registration_number, INSERTED.vehicle_type, INSERTED.brand, INSERTED.model, INSERTED.bike_image
+         VALUES (@garageId, @customerId, @registrationNumber, @vehicleType, @brand, @model, @notes, @bikeImage)`
       );
     const row = result.recordset[0];
     return ok(

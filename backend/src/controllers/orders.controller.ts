@@ -78,7 +78,7 @@ export async function listOrders(req: Request, res: Response) {
     .input('garageId', sql.BigInt, req.user!.garageId)
     .query(
       `SELECT o.service_order_id, o.status, o.complaint, o.opened_at, c.full_name, c.mobile,
-         v.registration_number, v.brand, v.model, st.name_gu AS service_name
+         v.registration_number, v.brand, v.model, v.bike_image, st.name_gu AS service_name
        FROM dbo.service_orders o
        JOIN dbo.customers c ON c.customer_id = o.customer_id AND c.garage_id = o.garage_id
        JOIN dbo.vehicles v ON v.vehicle_id = o.vehicle_id AND v.garage_id = o.garage_id

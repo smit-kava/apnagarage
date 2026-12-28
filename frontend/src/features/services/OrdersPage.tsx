@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Feedback, Page } from '../../components/common/Page';
@@ -31,6 +31,22 @@ function OrderCard({ order }: { order: OrderData }) {
           {order.registration_number} · {order.brand} {order.model}
         </Typography>
         {order.complaint && <Typography>{order.complaint}</Typography>}
+        {order.bike_image && (
+          <Box
+            component="img"
+            src={order.bike_image}
+            alt={t('bikePhoto')}
+            sx={{
+              width: '100%',
+              maxWidth: 240,
+              maxHeight: 160,
+              objectFit: 'cover',
+              borderRadius: 2,
+              border: 1,
+              borderColor: 'divider',
+            }}
+          />
+        )}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
           <TextField
             select

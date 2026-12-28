@@ -1,4 +1,4 @@
-import { Button, Chip, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Chip, Paper, Stack, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { BookingQrCard } from '../../components/common/BookingQrCard';
@@ -80,6 +80,23 @@ export default function BookingsPage() {
                   <Typography variant="body2">{booking.complaint}</Typography>
                 )}
 
+                {booking.bike_image && (
+                  <Box
+                    component="img"
+                    src={booking.bike_image}
+                    alt={t('bikePhoto')}
+                    sx={{
+                      width: '100%',
+                      maxWidth: 240,
+                      maxHeight: 160,
+                      objectFit: 'cover',
+                      borderRadius: 2,
+                      border: 1,
+                      borderColor: 'divider',
+                    }}
+                  />
+                )}
+
                 <Stack direction="row" spacing={1}>
                   <Button
                     variant="contained"
@@ -93,6 +110,7 @@ export default function BookingsPage() {
                           registration: booking.vehicle_registration,
                           type: booking.vehicle_type || 'BIKE',
                           complaint: booking.complaint || '',
+                          bikeImage: booking.bike_image ?? null,
                         },
                       })
                     }

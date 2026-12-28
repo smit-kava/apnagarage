@@ -55,6 +55,22 @@ router.post('/auth/register-mechanic', (_req, res) =>
 );
 
 router.get(
+  '/public/garage',
+  handle(async (_req, res) => {
+    const pool = await getPool();
+    const r = await pool
+      .request()
+      .query(
+        'SELECT garage_name, phone, address FROM dbo.garages WHERE garage_id = 1'
+      );
+    return ok(
+      res,
+      r.recordset[0] ?? { garage_name: 'Apna Garage', phone: '', address: '' }
+    );
+  })
+);
+
+router.get(
   '/public/service-types',
   handle(async (_req, res) => {
     const pool = await getPool();

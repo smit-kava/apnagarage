@@ -44,6 +44,7 @@ export interface VehicleData {
   vehicleType: VehicleType;
   brand: string;
   model: string;
+  bikeImage?: string | null;
 }
 
 export interface CustomerData {
@@ -81,6 +82,7 @@ export interface OrderData {
   brand: string;
   model: string;
   service_name: string | null;
+  bike_image?: string | null;
 }
 
 export interface BookingData {
@@ -90,6 +92,7 @@ export interface BookingData {
   vehicle_registration: string;
   vehicle_type?: VehicleType;
   complaint?: string;
+  bike_image?: string | null;
   preferred_date?: string | null;
   status: string;
   otp_verified?: boolean;
@@ -105,6 +108,7 @@ export interface CreateBookingPayload {
   serviceTypeId: number | null;
   complaint: string;
   preferredDate: string | null;
+  bikeImage?: string | null;
 }
 
 export interface PublicBookingResult {
@@ -233,6 +237,7 @@ export class VehicleModel implements VehicleData {
   readonly vehicleType: VehicleType;
   readonly brand: string;
   readonly model: string;
+  readonly bikeImage: string | null;
 
   constructor(data: VehicleData) {
     this.vehicleId = data.vehicleId;
@@ -240,6 +245,7 @@ export class VehicleModel implements VehicleData {
     this.vehicleType = data.vehicleType;
     this.brand = data.brand;
     this.model = data.model;
+    this.bikeImage = data.bikeImage ?? null;
   }
 
   get displayTitle(): string {
@@ -314,6 +320,7 @@ export class BookingModel implements BookingData {
   readonly vehicle_registration: string;
   readonly vehicle_type?: VehicleType;
   readonly complaint?: string;
+  readonly bike_image?: string | null;
   readonly preferred_date?: string | null;
   readonly status: string;
   readonly otp_verified: boolean;
@@ -327,6 +334,7 @@ export class BookingModel implements BookingData {
     this.vehicle_registration = data.vehicle_registration;
     this.vehicle_type = data.vehicle_type;
     this.complaint = data.complaint;
+    this.bike_image = data.bike_image ?? null;
     this.preferred_date = data.preferred_date;
     this.status = data.status;
     this.otp_verified = Boolean(data.otp_verified);
@@ -358,6 +366,7 @@ export class BookingModel implements BookingData {
     serviceTypeId: string;
     preferredDate: string;
     complaint: string;
+    bikeImage?: string | null;
   }): CreateBookingPayload {
     return {
       customerName: input.customerName.trim(),
@@ -367,6 +376,7 @@ export class BookingModel implements BookingData {
       serviceTypeId: input.serviceTypeId ? Number(input.serviceTypeId) : null,
       preferredDate: input.preferredDate || null,
       complaint: input.complaint.trim(),
+      bikeImage: input.bikeImage ?? null,
     };
   }
 }

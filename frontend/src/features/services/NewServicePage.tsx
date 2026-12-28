@@ -10,7 +10,9 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useLocation } from 'react-router-dom';
+import { BikeImagePicker } from '../../components/common/BikeImagePicker';
 import {
+  FormBikePlateField,
   FormMobileField,
   FormSelectField,
   FormTextField,
@@ -38,6 +40,7 @@ type NewServiceFormValues = {
 
 type BookingPrefillState = Partial<NewServiceFormValues> & {
   bookingId?: number;
+  bikeImage?: string | null;
 };
 
 const EMPTY_VALUES: NewServiceFormValues = {
@@ -59,6 +62,9 @@ export default function NewServicePage() {
   const [selectedCustomer, setSelectedCustomer] =
     useState<CustomerModel | null>(null);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>('');
+  const [bikeImage, setBikeImage] = useState<string | null>(
+    prefill?.bikeImage ?? null
+  );
 
   const customersQuery = useQuery({
     queryKey: ['customers', 'list'],
@@ -86,6 +92,7 @@ export default function NewServicePage() {
     setValue('type', vehicle.vehicleType, { shouldValidate: true });
     setValue('brand', vehicle.brand, { shouldValidate: true });
     setValue('model', vehicle.model, { shouldValidate: true });
+    setBikeImage(vehicle.bikeImage ?? null);
   };
 
   const handleSelectCustomer = (customer: CustomerModel | null) => {
@@ -137,6 +144,7 @@ export default function NewServicePage() {
             vehicleType: values.type,
             brand: values.brand.trim(),
             model: values.model.trim(),
+            bikeImage,
           });
 
       return serviceOrderApi.create({
@@ -149,6 +157,7 @@ export default function NewServicePage() {
     onSuccess: async () => {
       setSelectedCustomer(null);
       setSelectedVehicleId('');
+      setBikeImage(null);
       reset(EMPTY_VALUES);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['customers'] }),
@@ -242,16 +251,15 @@ export default function NewServicePage() {
             label={t('mobile')}
           />
 
-          <FormTextField
+          <FormBikePlateField
             name="registration"
             control={control}
             required
-            uppercase
             label={t('registration')}
-            inputProps={{ maxLength: 20 }}
             rules={{
               validate: (value) =>
-                value.trim().length >= 4 || t('registrationTooLong'),
+                value.replace(/[^A-Z0-9]/gi, '').length >= 4 ||
+                t('registrationTooLong'),
             }}
           />
 
@@ -284,6 +292,8 @@ export default function NewServicePage() {
             label={t('complaint')}
             inputProps={{ maxLength: 2000 }}
           />
+
+          <BikeImagePicker value={bikeImage} onChange={setBikeImage} />
 
           {createOrderMutation.isSuccess && (
             <Alert severity="success" onClose={() => createOrderMutation.reset()}>

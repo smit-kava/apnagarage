@@ -152,15 +152,32 @@ export function CustomerTable({
               )}
 
               {customer.vehicles.length > 0 && (
-                <Stack direction="row" gap={0.75} flexWrap="wrap" pt={0.5}>
-                  {customer.vehicles.map((vehicle) => (
-                    <Chip
-                      key={vehicle.vehicleId}
-                      size="small"
-                      variant="outlined"
-                      label={vehicle.displayTitle}
+                <Stack spacing={1} pt={0.5}>
+                  <Stack direction="row" gap={0.75} flexWrap="wrap">
+                    {customer.vehicles.map((vehicle) => (
+                      <Chip
+                        key={vehicle.vehicleId}
+                        size="small"
+                        variant="outlined"
+                        label={vehicle.displayTitle}
+                      />
+                    ))}
+                  </Stack>
+                  {customer.vehicles.find((v) => v.bikeImage)?.bikeImage && (
+                    <Box
+                      component="img"
+                      src={customer.vehicles.find((v) => v.bikeImage)!.bikeImage!}
+                      alt={t('bikePhoto')}
+                      sx={{
+                        width: '100%',
+                        maxHeight: 140,
+                        objectFit: 'cover',
+                        borderRadius: 2,
+                        border: 1,
+                        borderColor: 'divider',
+                      }}
                     />
-                  ))}
+                  )}
                 </Stack>
               )}
 

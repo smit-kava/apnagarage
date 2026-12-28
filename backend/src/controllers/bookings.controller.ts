@@ -31,11 +31,12 @@ export async function createPublicBooking(req: Request, res: Response) {
         .input('vehicleType', sql.NVarChar(20), b.vehicleType)
         .input('serviceTypeId', sql.BigInt, b.serviceTypeId ?? null)
         .input('complaint', sql.NVarChar(sql.MAX), b.complaint)
+        .input('bikeImage', sql.NVarChar(sql.MAX), b.bikeImage ?? null)
         .input('preferredDate', sql.NVarChar(10), b.preferredDate ?? null)
         .query(
           `INSERT INTO dbo.bookings (
              garage_id, customer_name, customer_mobile, vehicle_registration,
-             vehicle_type, service_type_id, complaint, preferred_date, source, status, otp_verified
+             vehicle_type, service_type_id, complaint, bike_image, preferred_date, source, status, otp_verified
            )
            OUTPUT
              INSERTED.booking_id,
@@ -47,7 +48,7 @@ export async function createPublicBooking(req: Request, res: Response) {
              INSERTED.created_at
            VALUES (
              1, @customerName, @customerMobile, @vehicleRegistration,
-             @vehicleType, @serviceTypeId, @complaint, TRY_CAST(@preferredDate AS DATE),
+             @vehicleType, @serviceTypeId, @complaint, @bikeImage, TRY_CAST(@preferredDate AS DATE),
              N'ONLINE', N'PENDING_OTP', 0
            )`
         );
@@ -291,7 +292,7 @@ export async function listBookings(req: Request, res: Response) {
     .query(
       `SELECT TOP (100)
          booking_id, customer_name, customer_mobile, vehicle_registration,
-         vehicle_type, complaint, preferred_date, status, otp_verified, source, created_at
+         vehicle_type, complaint, bike_image, preferred_date, status, otp_verified, source, created_at
        FROM dbo.bookings
        WHERE garage_id = @garageId
        ORDER BY created_at DESC`

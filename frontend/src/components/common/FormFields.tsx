@@ -112,6 +112,58 @@ export function FormPasswordField<T extends FieldValues>({
   );
 }
 
+export function formatBikePlate(raw: string): string {
+  const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+  if (clean.length <= 2) return clean;
+
+  const state = clean.slice(0, 2);
+  const rto = clean.slice(2, 4);
+  const rest = clean.slice(4);
+
+  if (!rest) return `${state} - ${rto}`;
+
+  const match = rest.match(/^([A-Z]{1,3})(\d{1,4})?$/);
+  if (match) {
+    const series = match[1];
+    const num = match[2];
+    return num
+      ? `${state} - ${rto} - ${series} - ${num}`
+      : `${state} - ${rto} - ${series}`;
+  }
+
+  return `${state} - ${rto} - ${rest}`;
+}
+
+export function FormBikePlateField<T extends FieldValues>({
+  name,
+  control,
+  label,
+  rules,
+  ...textFieldProps
+}: BaseFieldProps<T> & Omit<TextFieldProps, 'name' | 'label' | 'onChange'>) {
+  return (
+    <Controller
+      name={name}
+      control={control}
+      rules={rules}
+      render={({ field, fieldState }) => (
+        <TextField
+          {...field}
+          {...textFieldProps}
+          label={label}
+          placeholder="GJ - 01 - AB - 1234"
+          onChange={(event) => {
+            field.onChange(formatBikePlate(event.target.value));
+          }}
+          error={Boolean(fieldState.error)}
+          helperText={fieldState.error?.message}
+          inputProps={{ maxLength: 20 }}
+        />
+      )}
+    />
+  );
+}
+
 export function FormMobileField<T extends FieldValues>({
   name,
   control,

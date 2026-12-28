@@ -96,6 +96,8 @@ router.patch(
   handle(workshop.updateDirectoryCustomer)
 );
 
+router.get('/garage', handle(workshop.getGarageProfile));
+router.patch('/garage', handle(workshop.updateGarageProfile));
 router.get('/customers', handle(listCustomers));
 router.get('/customers/search', handle(searchCustomers));
 router.post('/customers', createCustomer);

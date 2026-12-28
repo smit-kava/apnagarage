@@ -38,7 +38,7 @@ import { useLanguage } from '../../i18n/LanguageProvider';
 import { resources } from '../../i18n/resources';
 import { useWorkshopText } from '../../i18n/workshop';
 import { getApiErrorMessage } from '../../services/api';
-import { billingApi, serviceOrderApi } from '../../services/garageApi';
+import { billingApi, garageApi, serviceOrderApi } from '../../services/garageApi';
 import {
   InvoiceModel,
   PAYMENT_METHOD_OPTIONS,
@@ -68,34 +68,11 @@ type RecordPaymentForm = {
   method: PaymentMethod;
 };
 
-type ShopDetails = {
+type ShopFormState = {
   name: string;
   phone: string;
   address: string;
 };
-
-const SHOP_STORAGE_KEY = 'apna_shop_details_v1';
-
-const DEFAULT_SHOP: ShopDetails = {
-  name: 'અપના ગેરેજ (Apna Garage)',
-  phone: '',
-  address: '',
-};
-
-function readShopDetails(): ShopDetails {
-  try {
-    const saved = localStorage.getItem(SHOP_STORAGE_KEY);
-    if (!saved) return DEFAULT_SHOP;
-    const parsed = JSON.parse(saved) as Partial<ShopDetails>;
-    return {
-      name: parsed.name || DEFAULT_SHOP.name,
-      phone: parsed.phone || '',
-      address: parsed.address || '',
-    };
-  } catch {
-    return DEFAULT_SHOP;
-  }
-}
 
 const INVOICE_DEFAULTS: CreateInvoiceForm = {
   order: '',
@@ -112,9 +89,11 @@ const PAYMENT_DEFAULTS: RecordPaymentForm = {
 type BillingTab = 'all' | 'create' | 'payment';
 
 export default function BillingPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const w = useWorkshopText();
-  const gu = resources.gu;
+  const billText = resources[language];
+  const billLocale =
+    language === 'gu' ? 'gu-IN' : language === 'hi' ? 'hi-IN' : 'en-IN';
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const preselectedOrderId = searchParams.get('orderId') || '';
@@ -129,8 +108,16 @@ export default function BillingPage() {
 
   const [printInvoice, setPrintInvoice] = useState<InvoiceModel | null>(null);
   const [editingInvoice, setEditingInvoice] = useState<InvoiceModel | null>(null);
-  const [shop, setShop] = useState<ShopDetails>(readShopDetails);
-  const [shopSaved, setShopSaved] = useState(false);
+  const [shop, setShop] = useState<ShopFormState>({
+    name: billText.defaultShopName,
+    phone: '',
+    address: '',
+  });
+
+  const garageQuery = useQuery({
+    queryKey: ['garage-profile', language],
+    queryFn: () => garageApi.getProfile(language),
+  });
 
   const invoicesQuery = useQuery({
     queryKey: ['invoices'],
@@ -141,6 +128,21 @@ export default function BillingPage() {
     queryKey: ['orders'],
     queryFn: serviceOrderApi.list,
   });
+
+  useEffect(() => {
+    if (!garageQuery.data) return;
+    setShop({
+      name:
+        garageQuery.data.translated_name ||
+        garageQuery.data.garage_name ||
+        billText.defaultShopName,
+      phone: garageQuery.data.phone || '',
+      address:
+        garageQuery.data.translated_address ??
+        garageQuery.data.address ??
+        '',
+    });
+  }, [garageQuery.data, billText.defaultShopName]);
 
   const invoiceForm = useForm<CreateInvoiceForm>({
     defaultValues: {
@@ -296,11 +298,20 @@ export default function BillingPage() {
     },
   });
 
-  const handleSaveShop = () => {
-    localStorage.setItem(SHOP_STORAGE_KEY, JSON.stringify(shop));
-    setShopSaved(true);
-    window.setTimeout(() => setShopSaved(false), 3000);
-  };
+  const saveShopMutation = useMutation({
+    mutationFn: () =>
+      garageApi.updateProfile({
+        garageName: shop.name.trim() || billText.defaultShopName,
+        phone: shop.phone.trim(),
+        address: shop.address.trim(),
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['garage-profile'] });
+    },
+  });
+
+  const activeShopName = shop.name || billText.defaultShopName;
+  const activeShopAddress = shop.address;
 
   const orderOptions = (ordersQuery.data ?? []).map((order) => ({
     value: String(order.service_order_id),
@@ -342,26 +353,49 @@ export default function BillingPage() {
               <TextField
                 label={t('shopName')}
                 value={shop.name}
-                onChange={(e) => setShop((prev) => ({ ...prev, name: e.target.value }))}
+                onChange={(e) =>
+                  setShop((prev) => ({ ...prev, name: e.target.value }))
+                }
               />
               <TextField
                 label={t('shopPhone')}
                 value={shop.phone}
-                onChange={(e) => setShop((prev) => ({ ...prev, phone: e.target.value }))}
+                onChange={(e) =>
+                  setShop((prev) => ({ ...prev, phone: e.target.value }))
+                }
               />
             </Stack>
 
             <TextField
               label={t('shopAddress')}
               value={shop.address}
-              onChange={(e) => setShop((prev) => ({ ...prev, address: e.target.value }))}
+              onChange={(e) =>
+                setShop((prev) => ({ ...prev, address: e.target.value }))
+              }
             />
 
-            {shopSaved && <Alert severity="success">{t('saved')}</Alert>}
+            {saveShopMutation.isError && (
+              <Alert severity="error">
+                {getApiErrorMessage(saveShopMutation.error, t('error'))}
+              </Alert>
+            )}
+
+            {saveShopMutation.isSuccess && (
+              <Alert
+                severity="success"
+                onClose={() => saveShopMutation.reset()}
+              >
+                {t('saved')}
+              </Alert>
+            )}
 
             <Button
-              variant="outlined"
-              onClick={handleSaveShop}
+              variant="contained"
+              disabled={saveShopMutation.isPending}
+              onClick={() => {
+                saveShopMutation.reset();
+                saveShopMutation.mutate();
+              }}
               sx={{ alignSelf: 'flex-start' }}
             >
               {t('save')}
@@ -885,7 +919,7 @@ export default function BillingPage() {
       >
         {printInvoice && (
           <>
-            <DialogTitle>{shop.name}</DialogTitle>
+            <DialogTitle>{activeShopName}</DialogTitle>
             <DialogContent dividers>
               <Stack spacing={1.75}>
                 <Stack direction="row" alignItems="center" spacing={1.5}>
@@ -904,15 +938,15 @@ export default function BillingPage() {
                     <SettingsSuggestOutlined />
                   </Box>
                   <Box>
-                    <Typography variant="h3">{shop.name}</Typography>
+                    <Typography variant="h3">{activeShopName}</Typography>
                     {shop.phone && (
                       <Typography variant="body2" color="text.secondary">
-                        {gu.mobile}: {shop.phone}
+                        {billText.mobile}: {shop.phone}
                       </Typography>
                     )}
-                    {shop.address && (
+                    {activeShopAddress && (
                       <Typography variant="body2" color="text.secondary">
-                        {shop.address}
+                        {activeShopAddress}
                       </Typography>
                     )}
                   </Box>
@@ -923,28 +957,28 @@ export default function BillingPage() {
                 <Stack spacing={0.5}>
                   {printInvoice.created_at && (
                     <Typography variant="body2" color="text.secondary">
-                      <strong>{gu.date}:</strong>{' '}
-                      {new Date(printInvoice.created_at).toLocaleDateString('gu-IN')}
+                      <strong>{billText.date}:</strong>{' '}
+                      {new Date(printInvoice.created_at).toLocaleDateString(billLocale)}
                     </Typography>
                   )}
                   <Typography>
-                    <strong>{gu.name}:</strong> {printInvoice.customer_name || '—'}
+                    <strong>{billText.name}:</strong> {printInvoice.customer_name || '—'}
                   </Typography>
                   <Typography>
-                    <strong>{gu.mobile}:</strong> {printInvoice.customer_mobile || '—'}
+                    <strong>{billText.mobile}:</strong> {printInvoice.customer_mobile || '—'}
                   </Typography>
                   <Typography>
-                    <strong>{gu.registration}:</strong>{' '}
+                    <strong>{billText.registration}:</strong>{' '}
                     {printInvoice.registration_number || '—'}{' '}
                     {printInvoice.vehicle_brand || ''} {printInvoice.vehicle_model || ''}
                   </Typography>
                   <Typography>
-                    <strong>{gu.status}:</strong>{' '}
+                    <strong>{billText.status}:</strong>{' '}
                     {printInvoice.order_status === 'DELIVERED'
-                      ? gu.delivered
+                      ? billText.delivered
                       : printInvoice.order_status === 'READY'
-                        ? gu.readyForDelivery
-                        : printInvoice.order_status || gu.ready}
+                        ? billText.readyForDelivery
+                        : printInvoice.order_status || billText.ready}
                   </Typography>
                 </Stack>
 
@@ -952,10 +986,10 @@ export default function BillingPage() {
                   <Table size="small">
                     <TableHead>
                       <TableRow sx={{ bgcolor: 'action.hover' }}>
-                        <TableCell>{gu.description}</TableCell>
-                        <TableCell align="right">{gu.quantity}</TableCell>
-                        <TableCell align="right">{gu.unitPrice}</TableCell>
-                        <TableCell align="right">{gu.total}</TableCell>
+                        <TableCell>{billText.description}</TableCell>
+                        <TableCell align="right">{billText.quantity}</TableCell>
+                        <TableCell align="right">{billText.unitPrice}</TableCell>
+                        <TableCell align="right">{billText.total}</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -975,21 +1009,21 @@ export default function BillingPage() {
 
                 <Stack spacing={0.5} alignItems="flex-end">
                   <Typography>
-                    {gu.subtotal}: ₹{printInvoice.subtotal}
+                    {billText.subtotal}: ₹{printInvoice.subtotal}
                   </Typography>
                   <Typography>
-                    {gu.discount}: ₹{printInvoice.discount}
+                    {billText.discount}: ₹{printInvoice.discount}
                   </Typography>
                   <Typography variant="h3">
-                    {gu.total}: ₹{printInvoice.total}
+                    {billText.total}: ₹{printInvoice.total}
                   </Typography>
                   <Typography>
-                    {gu.paid}: ₹{printInvoice.paid} · {gu.balance}: ₹{printInvoice.balance}
+                    {billText.paid}: ₹{printInvoice.paid} · {billText.balance}: ₹{printInvoice.balance}
                   </Typography>
                 </Stack>
 
                 <Typography align="center" color="text.secondary" pt={1}>
-                  {gu.thankYou}
+                  {billText.thankYou}
                 </Typography>
               </Stack>
             </DialogContent>
@@ -1000,7 +1034,7 @@ export default function BillingPage() {
                 startIcon={<Print />}
                 onClick={() => window.print()}
               >
-                {gu.printInvoice}
+                {billText.printInvoice}
               </Button>
             </DialogActions>
           </>

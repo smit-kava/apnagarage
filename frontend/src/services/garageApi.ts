@@ -121,6 +121,26 @@ export const billingApi = {
     apiClient.post(`/invoices/${invoiceId}/payments`, payload),
 };
 
+export interface GarageProfileData {
+  garage_id: number;
+  garage_name: string;
+  phone: string;
+  address: string;
+  translated_name?: string;
+  translated_address?: string;
+}
+
+export const garageApi = {
+  getProfile: (lang?: string) =>
+    apiClient.get<GarageProfileData>('/garage', lang ? { lang } : undefined),
+
+  updateProfile: (payload: {
+    garageName: string;
+    phone: string;
+    address: string;
+  }) => apiClient.patch<GarageProfileData>('/garage', payload),
+};
+
 export const workshopApi = {
   listDirectory: () => apiClient.get<DirectoryUser[]>('/workshop/directory'),
 

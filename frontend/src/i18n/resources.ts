@@ -52,7 +52,7 @@ export const resources = {
     selectCustomerHint: 'Select existing customer (auto-fill)', selectVehicleHint: 'Saved bike',
     editBill: 'Edit bill', editCustomer: 'Edit customer',
     deleteCustomerConfirm: 'Delete this customer record?', customerDeleted: 'Customer deleted.',
-    allBills: 'All bills', allCustomers: 'All customers',
+    allBills: 'All bills', allCustomers: 'All customers', defaultShopName: 'Apna Garage',
   },
   gu: {
     dashboard: 'ડેશબોર્ડ', customers: 'ગ્રાહકો', services: 'સર્વિસ ઓર્ડર', bookings: 'બુકિંગ', billing: 'બિલિંગ',
@@ -106,7 +106,7 @@ export const resources = {
     selectCustomerHint: 'જૂના ગ્રાહક પસંદ કરો (ઓટો-ભરાઈ જશે)', selectVehicleHint: 'સાચવેલ બાઈક',
     editBill: 'બિલમાં ફેરફાર કરો', editCustomer: 'ગ્રાહકમાં ફેરફાર કરો',
     deleteCustomerConfirm: 'આ ગ્રાહકનો રેકોર્ડ કાઢી નાખવો છે?', customerDeleted: 'ગ્રાહક કાઢી નાખ્યો.',
-    allBills: 'તમામ બિલ', allCustomers: 'તમામ ગ્રાહકો',
+    allBills: 'તમામ બિલ', allCustomers: 'તમામ ગ્રાહકો', defaultShopName: 'અપના ગેરેજ',
   },
   hi: {
     dashboard: 'डैशबोर्ड', customers: 'ग्राहक', services: 'सर्विस ऑर्डर', bookings: 'बुकिंग', billing: 'बिलिंग',
@@ -160,7 +160,7 @@ export const resources = {
     selectCustomerHint: 'पुराना ग्राहक चुनें (ऑटो-भर जाएगा)', selectVehicleHint: 'सेव की गई बाइक',
     editBill: 'बिल संपादित करें', editCustomer: 'ग्राहक संपादित करें',
     deleteCustomerConfirm: 'क्या इस ग्राहक का रिकॉर्ड हटाना है?', customerDeleted: 'ग्राहक हटाया गया।',
-    allBills: 'सभी बिल', allCustomers: 'सभी ग्राहक',
+    allBills: 'सभी बिल', allCustomers: 'सभी ग्राहक', defaultShopName: 'अपना गैरेज',
   },
 } as const;
 export type Language = keyof typeof resources;

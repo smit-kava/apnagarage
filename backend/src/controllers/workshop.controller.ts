@@ -9,6 +9,10 @@ import {
   withTransaction,
 } from '../config/db.js';
 import { fail, ok } from '../utils/http.js';
+import {
+  translateToLanguage,
+  type SupportedLanguage,
+} from '../services/translate.service.js';
 
 export const ownerOnly = (req: Request, res: Response, next: NextFunction) =>
   req.user?.role === 'OWNER' ? next() : fail(res, 'Admin access required', 403);
@@ -519,4 +523,78 @@ export async function updateDirectoryCustomer(req: Request, res: Response) {
     if (isUniqueConstraintError(e)) return fail(res, 'Mobile already exists', 409);
     throw e;
   }
+}
+
+export async function getGarageProfile(req: Request, res: Response) {
+  const pool = await getPool();
+  const r = await pool
+    .request()
+    .input('garageId', sql.BigInt, req.user!.garageId)
+    .query(
+      `SELECT garage_id, garage_name, phone, address
+       FROM dbo.garages
+       WHERE garage_id = @garageId`
+    );
+  if (!r.recordset.length) return fail(res, 'Garage not found', 404);
+  const row = r.recordset[0];
+  const rawLang = String(req.query.lang ?? '').toLowerCase();
+  const targetLang: SupportedLanguage | null =
+    rawLang === 'en' || rawLang === 'gu' || rawLang === 'hi' ? rawLang : null;
+
+  const [translatedName, translatedAddress] = targetLang
+    ? await Promise.all([
+        translateToLanguage(String(row.garage_name || ''), targetLang),
+        translateToLanguage(String(row.address || ''), targetLang),
+      ])
+    : [row.garage_name, row.address];
+
+  return ok(res, {
+    garage_id: Number(row.garage_id),
+    garage_name: row.garage_name,
+    phone: row.phone,
+    address: row.address,
+    translated_name: translatedName,
+    translated_address: translatedAddress,
+  });
+}
+
+export async function updateGarageProfile(req: Request, res: Response) {
+  const p = z
+    .object({
+      garageName: z.string().trim().min(2).max(150),
+      phone: z.string().trim().max(20).default(''),
+      address: z.string().trim().max(500).default(''),
+    })
+    .safeParse(req.body);
+  if (!p.success) return fail(res, 'Invalid shop details');
+
+  const pool = await getPool();
+  const r = await pool
+    .request()
+    .input('garageId', sql.BigInt, req.user!.garageId)
+    .input('garageName', sql.NVarChar(150), p.data.garageName)
+    .input('phone', sql.NVarChar(20), p.data.phone)
+    .input('address', sql.NVarChar(sql.MAX), p.data.address)
+    .query(
+      `UPDATE dbo.garages
+       SET garage_name = @garageName,
+           phone = @phone,
+           address = @address,
+           updated_at = SYSDATETIMEOFFSET()
+       OUTPUT INSERTED.garage_id, INSERTED.garage_name, INSERTED.phone, INSERTED.address
+       WHERE garage_id = @garageId`
+    );
+
+  if (!r.recordset.length) return fail(res, 'Garage not found', 404);
+  const row = r.recordset[0];
+  return ok(
+    res,
+    {
+      garage_id: Number(row.garage_id),
+      garage_name: row.garage_name,
+      phone: row.phone,
+      address: row.address,
+    },
+    'Shop details saved'
+  );
 }

@@ -150,4 +150,130 @@ export async function addPayment(req: Request, res: Response) {
         .query(
           `INSERT INTO dbo.payments (garage_id, invoice_id, amount, payment_method, reference_number, notes)
            OUTPUT INSERTED.*
-           VALUES (@garageId, @invoiceId, @amount, @paymen
+           VALUES (@garageId, @invoiceId, @amount, @paymentMethod, @referenceNumber, @notes)`
+        );
+
+      const balanceAfter = Number((balance - p.amount).toFixed(2));
+      if (balanceAfter <= 0 && row.order_status !== 'DELIVERED') {
+        await tx
+          .request()
+          .input('garageId', sql.BigInt, req.user!.garageId)
+          .input('serviceOrderId', sql.BigInt, row.service_order_id)
+          .query(
+            `UPDATE dbo.service_orders
+             SET status = N'DELIVERED',
+                 completed_at = COALESCE(completed_at, SYSDATETIMEOFFSET())
+             WHERE garage_id = @garageId AND service_order_id = @serviceOrderId`
+          );
+
+        await tx
+          .request()
+          .input('garageId', sql.BigInt, req.user!.garageId)
+          .input('serviceOrderId', sql.BigInt, row.service_order_id)
+          .input('oldStatus', sql.NVarChar(24), row.order_status)
+          .query(
+            `INSERT INTO dbo.order_status_history (garage_id, service_order_id, old_status, new_status, note)
+             VALUES (@garageId, @serviceOrderId, @oldStatus, N'DELIVERED', N'Full payment received - bike delivered')`
+          );
+      }
+
+      return {
+        data: {
+          payment: result.recordset[0],
+          balanceAfter,
+        },
+      };
+    });
+
+    if ('error' in outcome && outcome.error) {
+      return fail(res, outcome.error, outcome.statusCode);
+    }
+
+    return ok(res, outcome.data, 'Payment recorded', 201);
+  } catch (e) {
+    console.error(e);
+    return fail(res, 'Could not record payment', 500);
+  }
+}
+
+export async function listInvoices(req: Request, res: Response) {
+  const pool = await getPool();
+  const result = await pool
+    .request()
+    .input('garageId', sql.BigInt, req.user!.garageId)
+    .query(
+      `SELECT TOP (100)
+         i.invoice_id,
+         i.service_order_id,
+         i.invoice_number,
+         i.subtotal,
+         i.discount,
+         i.total,
+         i.created_at,
+         o.status AS order_status,
+         c.full_name AS customer_name,
+         c.mobile AS customer_mobile,
+         v.registration_number,
+         v.brand AS vehicle_brand,
+         v.model AS vehicle_model,
+         COALESCE(SUM(p.amount), 0) AS paid,
+         i.total - COALESCE(SUM(p.amount), 0) AS balance
+       FROM dbo.invoices i
+       JOIN dbo.service_orders o ON o.service_order_id = i.service_order_id AND o.garage_id = i.garage_id
+       JOIN dbo.customers c ON c.customer_id = o.customer_id AND c.garage_id = o.garage_id
+       JOIN dbo.vehicles v ON v.vehicle_id = o.vehicle_id AND v.garage_id = o.garage_id
+       LEFT JOIN dbo.payments p ON p.invoice_id = i.invoice_id AND p.garage_id = i.garage_id
+       WHERE i.garage_id = @garageId
+       GROUP BY
+         i.invoice_id, i.service_order_id, i.invoice_number,
+         i.subtotal, i.discount, i.total, i.created_at,
+         o.status, c.full_name, c.mobile, v.registration_number, v.brand, v.model
+       ORDER BY i.created_at DESC`
+    );
+
+  const invoices = result.recordset;
+  if (!invoices.length) return ok(res, []);
+
+  const itemsRequest = pool.request().input('garageId', sql.BigInt, req.user!.garageId);
+  const idParams = invoices.map((row, idx) => {
+    const param = `inv${idx}`;
+    itemsRequest.input(param, sql.BigInt, Number(row.invoice_id));
+    return `@${param}`;
+  });
+
+  const itemsResult = await itemsRequest.query(
+    `SELECT invoice_item_id, invoice_id, description, quantity, unit_price, line_total
+     FROM dbo.invoice_items
+     WHERE garage_id = @garageId AND invoice_id IN (${idParams.join(', ')})
+     ORDER BY invoice_item_id ASC`
+  );
+
+  const itemsByInvoice = new Map<number, unknown[]>();
+  for (const item of itemsResult.recordset) {
+    const invId = Number(item.invoice_id);
+    const list = itemsByInvoice.get(invId) ?? [];
+    list.push({
+      invoice_item_id: Number(item.invoice_item_id),
+      description: item.description,
+      quantity: String(item.quantity),
+      unit_price: String(item.unit_price),
+      line_total: String(item.line_total),
+    });
+    itemsByInvoice.set(invId, list);
+  }
+
+  return ok(
+    res,
+    invoices.map((row) => ({
+      ...row,
+      invoice_id: Number(row.invoice_id),
+      service_order_id: Number(row.service_order_id),
+      subtotal: String(row.subtotal),
+      discount: String(row.discount),
+      total: String(row.total),
+      paid: String(row.paid),
+      balance: String(row.balance),
+      items: itemsByInvoice.get(Number(row.invoice_id)) ?? [],
+    }))
+  );
+}

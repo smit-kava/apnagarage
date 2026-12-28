@@ -130,4 +130,14 @@ export const resources = {
     authRequired: 'गैरेज रिकॉर्ड देखने के लिए लॉगिन करें।', notFound: 'पृष्ठ नहीं मिला', home: 'डैशबोर्ड पर जाएँ',
     selectService: 'सर्विस चुनें', optional: 'वैकल्पिक', heroTag: 'गैरेज प्रबंधन', heroTitle: 'आपके गैरेज की एक झलक।',
     heroText: 'बुकिंग से बिल तक हर सर्विस का प्रबंधन करें।', liveWorkspace: 'सर्विस कार्यक्षेत्र', navigation: 'नेविगेशन', menu: 'मेनू खोलें', date: 'आज',
-    qrTitle: 'ग्राहक बुकिंग QR कोड', qrDesc: 'ग्राहक फोन से यह QR कोड स्कैन करके बाइक विवरण भरकर सीधे सर्विस बुक �
+    qrTitle: 'ग्राहक बुकिंग QR कोड', qrDesc: 'ग्राहक फोन से यह QR कोड स्कैन करके बाइक विवरण भरकर सीधे सर्विस बुक कर सकते हैं।',
+    copyLink: 'बुकिंग लिंक कॉपी करें', linkCopied: 'लिंक कॉपी हो गया!', printQr: 'QR प्रिंट करें',
+    showPassword: 'पासवर्ड दिखाएँ', hidePassword: 'पासवर्ड छिपाएँ', startService: 'सर्विस शुरू करें',
+    selectOrder: 'ग्राहक / सर्विस ऑर्डर चुनें', selectInvoice: 'बकाया बिल चुनें',
+    printInvoice: 'गुजराती बिल प्रिंट करें', readyForDelivery: 'डिलीवरी के लिए तैयार',
+    markDelivered: 'वाहन सौंपा गया', subtotal: 'उप-कुल', close: 'बंद करें',
+    thankYou: 'धन्यवाद! फिर पधारें।', billTitle: 'अपना गैरेज — सर्विस बिल',
+  },
+} as const;
+export type Language = keyof typeof resources;
+export type TranslationKey = keyof typeof resources.en;

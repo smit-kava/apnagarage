@@ -364,4 +364,50 @@ export class BookingModel implements BookingData {
 
 export class InvoiceModel implements InvoiceData {
   readonly invoice_id: number;
-  readonly service_order_id?: number
+  readonly service_order_id?: number;
+  readonly invoice_number: string;
+  readonly subtotal: string;
+  readonly discount: string;
+  readonly total: string;
+  readonly paid: string;
+  readonly balance: string;
+  readonly created_at?: string;
+  readonly order_status?: OrderStatus;
+  readonly customer_name?: string;
+  readonly customer_mobile?: string;
+  readonly registration_number?: string;
+  readonly vehicle_brand?: string;
+  readonly vehicle_model?: string;
+  readonly items: InvoiceItemData[];
+
+  constructor(data: InvoiceData) {
+    this.invoice_id = data.invoice_id;
+    this.service_order_id = data.service_order_id;
+    this.invoice_number = data.invoice_number;
+    this.subtotal = data.subtotal ?? data.total;
+    this.discount = data.discount ?? '0';
+    this.total = data.total;
+    this.paid = data.paid;
+    this.balance = data.balance;
+    this.created_at = data.created_at;
+    this.order_status = data.order_status;
+    this.customer_name = data.customer_name;
+    this.customer_mobile = data.customer_mobile;
+    this.registration_number = data.registration_number;
+    this.vehicle_brand = data.vehicle_brand;
+    this.vehicle_model = data.vehicle_model;
+    this.items = data.items ?? [];
+  }
+
+  get remainingBalance(): number {
+    return Number(this.balance);
+  }
+
+  get isFullyPaid(): boolean {
+    return this.remainingBalance <= 0;
+  }
+
+  get isReadyForDelivery(): boolean {
+    return this.order_status === 'READY';
+  }
+}

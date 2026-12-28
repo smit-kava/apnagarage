@@ -302,4 +302,236 @@ export default function BillingPage() {
               label={t('description')}
               inputProps={{ maxLength: 200 }}
               rules={{
-              
+                validate: (value) => value.trim().length > 0 || t('error'),
+              }}
+            />
+
+            <FormTextField
+              name="quantity"
+              control={invoiceForm.control}
+              required
+              type="number"
+              label={t('quantity')}
+              inputProps={{ min: 1 }}
+              rules={{
+                validate: (value) => Number(value) > 0 || t('error'),
+              }}
+            />
+
+            <FormTextField
+              name="price"
+              control={invoiceForm.control}
+              required
+              type="number"
+              label={t('unitPrice')}
+              inputProps={{ min: 0 }}
+              rules={{
+                validate: (value) =>
+                  (value !== '' && Number(value) >= 0) || t('error'),
+              }}
+            />
+
+            <FormTextField
+              name="discount"
+              control={invoiceForm.control}
+              required
+              type="number"
+              label={t('discount')}
+              inputProps={{ min: 0 }}
+              rules={{
+                validate: (value) => Number(value || 0) >= 0 || t('error'),
+              }}
+            />
+
+            {createInvoiceMutation.isError && (
+              <Alert severity="error">
+                {getApiErrorMessage(createInvoiceMutation.error, t('error'))}
+              </Alert>
+            )}
+            {createInvoiceMutation.isSuccess && (
+              <Alert
+                severity="success"
+                onClose={() => createInvoiceMutation.reset()}
+              >
+                {t('saved')} ({t('readyForDelivery')})
+              </Alert>
+            )}
+
+            <SubmitButton
+              loading={createInvoiceMutation.isPending}
+              label={t('createInvoice')}
+            />
+          </Stack>
+        </Paper>
+
+        <Paper
+          component="form"
+          noValidate
+          onSubmit={paymentForm.handleSubmit((values) => {
+            recordPaymentMutation.reset();
+            recordPaymentMutation.mutate(values);
+          })}
+          sx={{ p: 3 }}
+        >
+          <Stack spacing={2}>
+            <Typography variant="h3">{t('payment')}</Typography>
+
+            <FormSelectField
+              name="invoice"
+              control={paymentForm.control}
+              required
+              label={t('selectInvoice')}
+              emptyLabel={t('selectInvoice')}
+              options={unpaidInvoiceOptions}
+              rules={{
+                validate: (value) => Number(value) >= 1 || t('selectInvoice'),
+              }}
+            />
+
+            <FormTextField
+              name="amount"
+              control={paymentForm.control}
+              required
+              type="number"
+              label={t('amount')}
+              inputProps={{ min: 1 }}
+              rules={{
+                validate: (value) => Number(value) > 0 || t('error'),
+              }}
+            />
+
+            <FormSelectField
+              name="method"
+              control={paymentForm.control}
+              label={t('method')}
+              options={paymentOptions}
+            />
+
+            {recordPaymentMutation.isError && (
+              <Alert severity="error">
+                {getApiErrorMessage(recordPaymentMutation.error, t('error'))}
+              </Alert>
+            )}
+            {recordPaymentMutation.isSuccess && (
+              <Alert
+                severity="success"
+                onClose={() => recordPaymentMutation.reset()}
+              >
+                {t('saved')}
+              </Alert>
+            )}
+
+            <SubmitButton
+              loading={recordPaymentMutation.isPending}
+              label={t('payment')}
+            />
+          </Stack>
+        </Paper>
+      </Stack>
+
+      <Dialog
+        open={Boolean(printInvoice)}
+        onClose={() => setPrintInvoice(null)}
+        maxWidth="sm"
+        fullWidth
+      >
+        {printInvoice && (
+          <>
+            <DialogTitle>{gu.billTitle}</DialogTitle>
+            <DialogContent dividers>
+              <Stack spacing={1.75}>
+                <Box>
+                  <Typography variant="h3">{gu.billTitle}</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {gu.invoiceId}: {printInvoice.invoice_number}
+                    {printInvoice.created_at
+                      ? ` · ${gu.date}: ${new Date(printInvoice.created_at).toLocaleDateString('gu-IN')}`
+                      : ''}
+                  </Typography>
+                </Box>
+
+                <Divider />
+
+                <Stack spacing={0.5}>
+                  <Typography>
+                    <strong>{gu.name}:</strong> {printInvoice.customer_name || '—'}
+                  </Typography>
+                  <Typography>
+                    <strong>{gu.mobile}:</strong> {printInvoice.customer_mobile || '—'}
+                  </Typography>
+                  <Typography>
+                    <strong>{gu.registration}:</strong>{' '}
+                    {printInvoice.registration_number || '—'}{' '}
+                    {printInvoice.vehicle_brand || ''} {printInvoice.vehicle_model || ''}
+                  </Typography>
+                  <Typography>
+                    <strong>{gu.status}:</strong>{' '}
+                    {printInvoice.order_status === 'DELIVERED'
+                      ? gu.delivered
+                      : printInvoice.order_status === 'READY'
+                        ? gu.readyForDelivery
+                        : printInvoice.order_status || gu.ready}
+                  </Typography>
+                </Stack>
+
+                {printInvoice.items.length > 0 && (
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow sx={{ bgcolor: '#f5f7f8' }}>
+                        <TableCell>{gu.description}</TableCell>
+                        <TableCell align="right">{gu.quantity}</TableCell>
+                        <TableCell align="right">{gu.unitPrice}</TableCell>
+                        <TableCell align="right">{gu.total}</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {printInvoice.items.map((item) => (
+                        <TableRow key={item.invoice_item_id}>
+                          <TableCell>{item.description}</TableCell>
+                          <TableCell align="right">{item.quantity}</TableCell>
+                          <TableCell align="right">₹{item.unit_price}</TableCell>
+                          <TableCell align="right">₹{item.line_total}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+
+                <Divider />
+
+                <Stack spacing={0.5} alignItems="flex-end">
+                  <Typography>
+                    {gu.subtotal}: ₹{printInvoice.subtotal}
+                  </Typography>
+                  <Typography>
+                    {gu.discount}: ₹{printInvoice.discount}
+                  </Typography>
+                  <Typography variant="h3">
+                    {gu.total}: ₹{printInvoice.total}
+                  </Typography>
+                  <Typography>
+                    {gu.paid}: ₹{printInvoice.paid} · {gu.balance}: ₹{printInvoice.balance}
+                  </Typography>
+                </Stack>
+
+                <Typography align="center" color="text.secondary" pt={1}>
+                  {gu.thankYou}
+                </Typography>
+              </Stack>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => setPrintInvoice(null)}>{t('close')}</Button>
+              <Button
+                variant="contained"
+                startIcon={<Print />}
+                onClick={() => window.print()}
+              >
+                {gu.printInvoice}
+              </Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
+    </Page>
+  );
+}

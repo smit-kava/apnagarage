@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 390" fill="none">
+ <defs>
+  <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" stroke="#8fa8b5" stroke-opacity=".18" stroke-width="1"/></pattern>
+ </defs>
+ <rect width="560" height="390" fill="url(#grid)"/>
+ <g stroke="#8da6b4" stroke-width="1.5" opacity=".75">
+  <path d="m45 292 233 73 235-92-236-72zM45 292V135l233-90 235 77v151M278 45v156M45 135l233 77 235-90"/>
+  <path d="m65 135 211-81 214 70-212 83zM65 135v128l213 68 212-82V124"/>
+  <path d="m81 141 196 65 197-76M81 152l196 66 197-76M277 206v125M96 157v111m21-104v110m22-103v111m21-104v111m21-104v111m21-104v111m21-104v111m21-104v111"/>
+  <path d="m298 211 173-67v95l-173 67zM298 224l173-67m-173 81 173-67m-173 81 173-67m-173 81 173-67m-173 81 173-67"/>
+  <path d="m44 310 234 73 236-92M44 306v10m234 61v10m236-101v11" stroke-dasharray="5 4"/>
+ </g>
+ <g transform="translate(135 248)" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="40" cy="52" r="22" fill="#263c48" stroke="#f1b456" stroke-width="4"/>
+  <circle cx="146" cy="52" r="22" fill="#263c48" stroke="#f1b456" stroke-width="4"/>
+  <circle cx="40" cy="52" r="10" stroke="#9bb1bc" stroke-width="2"/><circle cx="146" cy="52" r="10" stroke="#9bb1bc" stroke-width="2"/>
+  <path d="m40 52 31-37 23 37 33-46 19 46M71 15l-8-18m-9 0h27m46 9 3-16 17-5" stroke="#f1b456" stroke-width="5"/>
+  <path d="M68 16c13-19 32-19 48-5l10 8-23 16-24-5z" fill="#d99939" stroke="#f5c77f" stroke-width="2"/>
+  <path d="M53 8h37" stroke="#f1b456" stroke-width="6"/>
+ </g>
+ <g stroke="#efad45" stroke-width="2"><path d="M30 42h24m-12-12v24M500 45h22m-11-11v22"/></g>
+</svg>

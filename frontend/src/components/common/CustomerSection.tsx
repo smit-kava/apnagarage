@@ -4,6 +4,7 @@ import {
   EditOutlined,
   PersonAddAltOutlined,
   PhoneOutlined,
+  WhatsApp,
 } from '@mui/icons-material';
 import {
   Alert,
@@ -18,14 +19,18 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import type { Mechanic } from '../../features/workshop/types';
 import { useLanguage } from '../../i18n/LanguageProvider';
 import { useWorkshopText } from '../../i18n/workshop';
 import { getApiErrorMessage } from '../../services/api';
-import { customerApi } from '../../services/garageApi';
+import { bookingApi, customerApi } from '../../services/garageApi';
 import { CustomerModel } from '../../types';
+import {
+  buildPublicBookingUrl,
+  buildWhatsappBookingInviteUrl,
+} from '../../utils/whatsapp';
 import { FormMobileField, FormSelectField, FormTextField } from './FormFields';
 import { SubmitButton } from './Page';
 
@@ -59,6 +64,11 @@ export function CustomerTable({
   const { t } = useLanguage();
   const w = useWorkshopText();
   const queryClient = useQueryClient();
+
+  const publicGarageQuery = useQuery({
+    queryKey: ['public-garage'],
+    queryFn: bookingApi.getPublicGarage,
+  });
 
   const [editingCustomer, setEditingCustomer] = useState<CustomerModel | null>(
     null
@@ -191,7 +201,29 @@ export function CustomerTable({
               )}
             </Stack>
 
-            <Stack direction="row" spacing={1} pt={1}>
+            <Stack direction="row" spacing={1} pt={1} flexWrap="wrap" useFlexGap>
+              <Button
+                size="small"
+                variant="outlined"
+                color="success"
+                component="a"
+                href={buildWhatsappBookingInviteUrl({
+                  bookingUrl: buildPublicBookingUrl({
+                    name: customer.full_name,
+                    mobile: customer.mobile,
+                    plate: customer.vehicles[0]?.registrationNumber,
+                    vehicleType: customer.vehicles[0]?.vehicleType,
+                  }),
+                  shopName: publicGarageQuery.data?.garage_name,
+                  customerName: customer.full_name,
+                  customerMobile: customer.mobile,
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                startIcon={<WhatsApp />}
+              >
+                {t('sendBookingLink')}
+              </Button>
               <Button
                 size="small"
                 variant="outlined"

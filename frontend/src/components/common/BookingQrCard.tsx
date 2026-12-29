@@ -1,14 +1,29 @@
 import { useState } from 'react';
-import { ContentCopy, OpenInNew, Print, QrCode2 } from '@mui/icons-material';
+import { ContentCopy, OpenInNew, Print, QrCode2, WhatsApp } from '@mui/icons-material';
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageProvider';
+import { bookingApi } from '../../services/garageApi';
+import {
+  buildPublicBookingUrl,
+  buildWhatsappBookingInviteUrl,
+} from '../../utils/whatsapp';
 
 export function BookingQrCard() {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
 
-  const bookingUrl = `${window.location.origin}/book`;
+  const publicGarageQuery = useQuery({
+    queryKey: ['public-garage'],
+    queryFn: bookingApi.getPublicGarage,
+  });
+
+  const bookingUrl = buildPublicBookingUrl();
+  const whatsappInviteUrl = buildWhatsappBookingInviteUrl({
+    bookingUrl,
+    shopName: publicGarageQuery.data?.garage_name,
+  });
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(
     bookingUrl
   )}`;
@@ -80,6 +95,17 @@ export function BookingQrCard() {
               startIcon={<OpenInNew />}
             >
               {t('publicBooking')}
+            </Button>
+            <Button
+              variant="contained"
+              color="success"
+              component="a"
+              href={whatsappInviteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              startIcon={<WhatsApp />}
+            >
+              {t('shareWhatsappLink')}
             </Button>
             <Button
               variant="outlined"

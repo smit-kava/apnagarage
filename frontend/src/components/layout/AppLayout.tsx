@@ -322,7 +322,18 @@ export function AppLayout() {
             <LanguageSelect />
           </Stack>
         </Stack>
-        <Box component="main">
+        <Box
+          component="main"
+          sx={
+            location.pathname === '/login'
+              ? undefined
+              : {
+                  maxWidth: 1040,
+                  mx: 'auto',
+                  p: { xs: 2, sm: 3, md: 4 },
+                }
+          }
+        >
           <Outlet />
         </Box>
       </Box>

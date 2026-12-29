@@ -29,7 +29,7 @@ export function createAppTheme(mode: PaletteMode) {
       },
       divider: isDark ? '#243146' : '#e2e8f0',
     },
-    shape: { borderRadius: 16 },
+    shape: { borderRadius: 8 },
     typography: {
       fontFamily:
         '"Inter", "Noto Sans Gujarati", "Noto Sans Devanagari", Arial, sans-serif',
@@ -54,7 +54,7 @@ export function createAppTheme(mode: PaletteMode) {
     components: {
       MuiButton: {
         styleOverrides: {
-          root: { minHeight: 44, borderRadius: 12, paddingInline: 18 },
+          root: { minHeight: 44, borderRadius: 8, paddingInline: 18 },
           containedPrimary: {
             boxShadow: isDark
               ? '0 4px 18px rgba(59, 130, 246, 0.35)'
@@ -64,7 +64,7 @@ export function createAppTheme(mode: PaletteMode) {
       },
       MuiPaper: {
         styleOverrides: {
-          root: { backgroundImage: 'none' },
+          root: { backgroundImage: 'none', borderRadius: 8 },
         },
       },
       MuiTextField: {
@@ -73,14 +73,25 @@ export function createAppTheme(mode: PaletteMode) {
       MuiOutlinedInput: {
         styleOverrides: {
           root: ({ theme }) => ({
-            borderRadius: 12,
+            borderRadius: 8,
             backgroundColor: theme.palette.background.paper,
           }),
+        },
+      },
+      MuiChip: {
+        styleOverrides: {
+          root: { borderRadius: 8 },
+        },
+      },
+      MuiAlert: {
+        styleOverrides: {
+          root: { borderRadius: 8 },
         },
       },
       MuiCard: {
         styleOverrides: {
           root: ({ theme }) => ({
+            borderRadius: 8,
             border: `1px solid ${theme.palette.divider}`,
             boxShadow: isDark
               ? '0 6px 20px rgba(0, 0, 0, 0.3)'

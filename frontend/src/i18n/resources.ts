@@ -56,6 +56,9 @@ export const resources = {
     addBikePhoto: 'Upload / take bike photo', removePhoto: 'Remove photo',
     bikePhoto: 'Bike photo', bikePhotoHint: 'Optional photo so the mechanic can easily identify your bike.',
     sendWhatsapp: 'Send booking on WhatsApp',
+    shareWhatsappLink: 'Share on WhatsApp',
+    sendBookingLink: 'Send link',
+    complaintHelperTitle: 'Quick select common problems (Gujarati / English)',
   },
   gu: {
     dashboard: 'ડેશબોર્ડ', customers: 'ગ્રાહકો', services: 'સર્વિસ ઓર્ડર', bookings: 'બુકિંગ', billing: 'બિલિંગ',
@@ -113,6 +116,9 @@ export const resources = {
     addBikePhoto: 'બાઈકનો ફોટો અપલોડ / કેમેરાથી લો', removePhoto: 'ફોટો દૂર કરો',
     bikePhoto: 'બાઈકનો ફોટો', bikePhotoHint: 'વૈકલ્પિક ફોટો જેથી મિકેનિક તમારી બાઈક સરળતાથી ઓળખી શકે.',
     sendWhatsapp: 'WhatsApp પર બુકિંગ મોકલો',
+    shareWhatsappLink: 'WhatsApp પર લિંક મોકલો',
+    sendBookingLink: 'લિંક મોકલો',
+    complaintHelperTitle: 'સામાન્ય સમસ્યા ઝડપથી પસંદ કરો (ગુજરાતી / English)',
   },
   hi: {
     dashboard: 'डैशबोर्ड', customers: 'ग्राहक', services: 'सर्विस ऑर्डर', bookings: 'बुकिंग', billing: 'बिलिंग',
@@ -170,6 +176,9 @@ export const resources = {
     addBikePhoto: 'बाइक की फोटो अपलोड / कैमरे से लें', removePhoto: 'फोटो हटाएँ',
     bikePhoto: 'बाइक की फोटो', bikePhotoHint: 'वैकल्पिक फोटो ताकि मैकेनिक आपकी बाइक आसानी से पहचान सके।',
     sendWhatsapp: 'WhatsApp पर बुकिंग भेजें',
+    shareWhatsappLink: 'WhatsApp पर लिंक भेजें',
+    sendBookingLink: 'लिंक भेजें',
+    complaintHelperTitle: 'सामान्य समस्या जल्दी चुनें (ગુજરાતી / English)',
   },
 } as const;
 export type Language = keyof typeof resources;
